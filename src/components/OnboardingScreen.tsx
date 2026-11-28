@@ -180,7 +180,7 @@ export default function OnboardingScreen() {
   if (userId && hasAcceptedTerms === true) return null;
 
   return (
-    <div className={`${view === "landing" && !isNativeApp ? "min-h-[85dvh] pt-8 pb-6" : "min-h-screen"} flex flex-col items-center justify-center p-4 bg-transparent w-full overflow-hidden relative`}>
+    <div className={`min-h-dvh flex flex-col items-center ${view === "landing" ? "" : "justify-center"} p-4 bg-transparent w-full overflow-hidden relative`}>
       <AnimatePresence mode="wait">
         {/* ═══ LANDING VIEW ═══ */}
         {view === "landing" && (
@@ -190,7 +190,7 @@ export default function OnboardingScreen() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="w-full max-w-sm z-10 flex flex-col items-center"
+            className="w-full max-w-sm z-10 flex flex-1 flex-col items-center justify-center pt-6"
           >
             {/* Logo */}
             <div className="flex items-center justify-center relative mb-8">
@@ -306,47 +306,6 @@ export default function OnboardingScreen() {
                 </button>
               ))}
             </div>
-
-            {/* Web Discovery Cue — Araçlara, Rehberlere & Kurumsal Sayfalara Hızlı Erişim */}
-            {!isNativeApp && (
-              <div className="mt-6 flex flex-col items-center gap-2.5 w-full">
-                <button
-                  type="button"
-                  onClick={() => {
-                    hapticLight();
-                    document.getElementById("vibe-seo-hub")?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-[11px] font-medium text-white/65 hover:text-white transition-colors cursor-pointer"
-                >
-                  <span>{locale === "tr" ? "13 YZ Aracı ve 30 Rehberi Keşfet" : "Explore 13 AI Tools & 30 Guides"}</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-purple-300" />
-                </button>
-                <nav
-                  aria-label={locale === "tr" ? "Hızlı Bağlantılar" : "Quick Links"}
-                  className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/35"
-                >
-                  <Link href={`/${locale}/trends`} className="hover:text-white/75 transition-colors">
-                    {locale === "tr" ? "Rehberler" : "Trends"}
-                  </Link>
-                  <span aria-hidden="true">·</span>
-                  <Link href={`/${locale}/vibe-dictionary`} className="hover:text-white/75 transition-colors">
-                    {locale === "tr" ? "Sözlük" : "Dictionary"}
-                  </Link>
-                  <span aria-hidden="true">·</span>
-                  <Link href={`/${locale}/about`} className="hover:text-white/75 transition-colors">
-                    {locale === "tr" ? "Hakkımızda" : "About"}
-                  </Link>
-                  <span aria-hidden="true">·</span>
-                  <Link href={`/${locale}/contact`} className="hover:text-white/75 transition-colors">
-                    {locale === "tr" ? "İletişim" : "Contact"}
-                  </Link>
-                  <span aria-hidden="true">·</span>
-                  <Link href={`/${locale}/privacy`} className="hover:text-white/75 transition-colors">
-                    {locale === "tr" ? "Gizlilik" : "Privacy"}
-                  </Link>
-                </nav>
-              </div>
-            )}
           </m.div>
         )}
 
@@ -635,6 +594,58 @@ export default function OnboardingScreen() {
           </m.div>
         )}
       </AnimatePresence>
+
+      {/* Web Discovery Cue — Ekranın en altında; basınca içerik bölümüne yumuşak kaydırma */}
+      {view === "landing" && !isNativeApp && (
+        <m.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+          className="z-10 w-full max-w-sm flex flex-col items-center gap-2.5 pt-8 pb-2"
+        >
+          <nav
+            aria-label={locale === "tr" ? "Hızlı Bağlantılar" : "Quick Links"}
+            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/35"
+          >
+            <Link href={`/${locale}/trends`} className="hover:text-white/75 transition-colors">
+              {locale === "tr" ? "Rehberler" : "Trends"}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href={`/${locale}/vibe-dictionary`} className="hover:text-white/75 transition-colors">
+              {locale === "tr" ? "Sözlük" : "Dictionary"}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href={`/${locale}/about`} className="hover:text-white/75 transition-colors">
+              {locale === "tr" ? "Hakkımızda" : "About"}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href={`/${locale}/contact`} className="hover:text-white/75 transition-colors">
+              {locale === "tr" ? "İletişim" : "Contact"}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href={`/${locale}/privacy`} className="hover:text-white/75 transition-colors">
+              {locale === "tr" ? "Gizlilik" : "Privacy"}
+            </Link>
+          </nav>
+          <button
+            type="button"
+            onClick={() => {
+              hapticLight();
+              document.getElementById("vibe-seo-hub")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="group flex flex-col items-center gap-1 px-4 py-1.5 text-[11px] font-medium text-white/55 hover:text-white transition-colors cursor-pointer"
+          >
+            <span>{locale === "tr" ? "13 YZ Aracı ve 30 Rehberi Keşfet" : "Explore 13 AI Tools & 30 Guides"}</span>
+            <m.span
+              animate={{ y: [0, 5, 0] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              className="flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.05] border border-white/[0.1] group-hover:bg-white/[0.1] group-hover:border-purple-400/40 transition-colors"
+            >
+              <ChevronDown className="w-4 h-4 text-purple-300" />
+            </m.span>
+          </button>
+        </m.div>
+      )}
 
       <div className="fixed -bottom-20 -left-20 w-80 h-80 bg-purple-600/10 blur-[100px] rounded-full pointer-events-none" />
       <div className="fixed -top-20 -right-20 w-80 h-80 bg-pink-600/10 blur-[100px] rounded-full pointer-events-none" />
