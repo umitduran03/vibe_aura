@@ -105,10 +105,12 @@ export default function StickyAdBanner() {
         zIndex: 45,
         display: "flex",
         justifyContent: "center",
-        // Reklam dolana kadar sıfır yükseklik — kullanıcı hiçbir şey görmez
-        height: filled && !closed ? `${bannerHeight}px` : 0,
+        height: `${bannerHeight}px`,
+        pointerEvents: filled && !closed ? "auto" : "none",
+        // Reklam dolana kadar ekran dışına kaydır — AdSense DOM'da gerçek boyut ve opacity:1 görür
+        transform: filled && !closed ? "translateY(0)" : "translateY(110%)",
         overflow: "hidden",
-        transition: "height 0.35s cubic-bezier(0.34,1.56,0.64,1)",
+        transition: "transform 0.35s cubic-bezier(0.34,1.56,0.64,1)",
       }}
     >
       <div
@@ -171,8 +173,7 @@ export default function StickyAdBanner() {
             display: "block",
             width: "100%",
             height: "72px",
-            // Reklam dolana kadar tamamen şeffaf — ama DOM'da ve görünür
-            opacity: filled && !closed ? 1 : 0,
+            opacity: 1,
             pointerEvents: filled && !closed ? "auto" : "none",
           }}
           data-ad-client="ca-pub-4394628220494584"

@@ -152,8 +152,6 @@ export default async function ExCompatibilityLanding({ params }: { params: Promi
           ))}
         </div>
 
-        <InArticleAd />
-
         {/* Features/How it works */}
         <div className="grid md:grid-cols-3 gap-6 mb-24">
           {[
@@ -183,6 +181,8 @@ export default async function ExCompatibilityLanding({ params }: { params: Promi
             </div>
           ))}
         </div>
+
+        <InArticleAd />
 
         {/* Scenario Examples Section */}
         <div className="mb-24">

@@ -148,8 +148,6 @@ export default async function SoulmateRadarLanding({ params }: { params: Promise
           ))}
         </div>
 
-        <InArticleAd />
-
         {/* Features / How it works */}
         <div className="grid md:grid-cols-3 gap-6 mb-16">
           {[
@@ -185,6 +183,8 @@ export default async function SoulmateRadarLanding({ params }: { params: Promise
             </div>
           ))}
         </div>
+
+        <InArticleAd />
 
         {/* Scenario Examples Section */}
         <div

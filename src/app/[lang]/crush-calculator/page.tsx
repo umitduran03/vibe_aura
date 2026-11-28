@@ -146,8 +146,6 @@ export default async function CrushCalculatorLanding({ params }: { params: Promi
           ))}
         </div>
 
-        <InArticleAd />
-
         {/* Features / How it works */}
         <div className="grid md:grid-cols-3 gap-6 mb-16">
           {[
@@ -183,6 +181,8 @@ export default async function CrushCalculatorLanding({ params }: { params: Promi
             </div>
           ))}
         </div>
+
+        <InArticleAd />
 
         {/* Scenario Examples Section */}
         <div

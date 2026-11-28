@@ -10,18 +10,40 @@ import { useEffect, useRef, useState } from "react";
  * Reklam yoksa (unfilled) kendi kendine çöker, boş alan kalmaz.
  */
 export default function InArticleAd() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const insRef = useRef<HTMLModElement>(null);
+  const pushedRef = useRef(false);
   const [isFilled, setIsFilled] = useState(false);
 
   useEffect(() => {
-    try {
-      // Zaten başlatılmışsa tekrar push etme (Strict Mode / hot-reload koruması)
-      if (!insRef.current?.getAttribute("data-adsbygoogle-status")) {
-        // @ts-ignore
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
+    const pushAd = () => {
+      if (pushedRef.current) return;
+      pushedRef.current = true;
+      try {
+        // Zaten başlatılmışsa tekrar push etme (Strict Mode / hot-reload koruması)
+        if (!insRef.current?.getAttribute("data-adsbygoogle-status")) {
+          // @ts-ignore
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        }
+      } catch (e) {
+        console.error("InArticleAd AdSense error", e);
       }
-    } catch (e) {
-      console.error("InArticleAd AdSense error", e);
+    };
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined" && containerRef.current) {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            pushAd();
+            io?.disconnect();
+          }
+        },
+        { rootMargin: "350px 0px" }
+      );
+      io.observe(containerRef.current);
+    } else {
+      pushAd();
     }
 
     // Unfilled durumunda reklam etiketini gizle (dış kapsayıcı zaten marjsız olduğu için CLS oluşmaz)
@@ -39,11 +61,14 @@ export default function InArticleAd() {
     if (insRef.current) {
       observer.observe(insRef.current, { attributes: true });
     }
-    return () => observer.disconnect();
+    return () => {
+      io?.disconnect();
+      observer.disconnect();
+    };
   }, []);
 
   return (
-    <div className={isFilled ? "my-8 w-full text-center flex items-center justify-center" : "w-full text-center overflow-hidden"}>
+    <div ref={containerRef} className={isFilled ? "my-8 w-full text-center flex items-center justify-center" : "w-full text-center overflow-hidden"}>
       <ins
         ref={insRef}
         className="adsbygoogle"

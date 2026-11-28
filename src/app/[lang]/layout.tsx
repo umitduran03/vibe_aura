@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -170,8 +169,9 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={lang} suppressHydrationWarning className={`${inter.variable} h-full`} style={{ backgroundColor: "#050510" }}>
       <head>
-        {/* Google Search Console Verification */}
+        {/* Google Search Console & Google AdSense Verification */}
         <meta name="google-site-verification" content="D41h1N2A_WHp7CwkRMW19KP1XYPFdQ6YdXXH_edJ1xQ" />
+        <meta name="google-adsense-account" content="ca-pub-4394628220494584" />
 
         {/* JSON-LD Structured Data — WebApplication + WebSite + Organization Schema */}
         <script
@@ -312,14 +312,11 @@ export default async function LocaleLayout({ children, params }: Props) {
             `,
           }}
         />
-        {/* Google AdSense — lazyOnload: Tüm sayfa kaynakları yüklendikten SONRA başlar.
-             afterInteractive → lazyOnload geçişi: LCP/FCP etkilenmez, TBT azalır.
-             Kullanıcı etkileşimine göre değil, load event'e göre tetiklenir. */}
-        <Script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4394628220494584"
-          crossOrigin="anonymous"
-          strategy="lazyOnload"
+        {/* Google AdSense — İlk kullanıcı etkileşiminde veya sayfa yüklendikten 3.5 sn sonra enjekte edilir (data-nscript uyarısı olmadan ve ilk açılış TBT'sini koruyarak). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var loaded=false;function loadAds(){if(loaded)return;loaded=true;['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.removeEventListener(e,loadAds);});var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4394628220494584';document.head.appendChild(s);}['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.addEventListener(e,loadAds,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(loadAds,3500);},{once:true});})();`,
+          }}
         />
         {/* GLOBAL PRE-LOADER: Orijinal Neon V Wave */}
         <div

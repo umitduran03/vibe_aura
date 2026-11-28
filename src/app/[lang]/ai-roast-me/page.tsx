@@ -154,8 +154,6 @@ export default async function AIRoastMeLanding({ params }: { params: Promise<{ l
           ))}
         </div>
 
-        <InArticleAd />
-
         {/* Features/How it works */}
         <div className="grid md:grid-cols-3 gap-6 mb-24">
           {[
@@ -185,6 +183,8 @@ export default async function AIRoastMeLanding({ params }: { params: Promise<{ l
             </div>
           ))}
         </div>
+
+        <InArticleAd />
 
         {/* Scenario Examples Section */}
         <div className="mb-24">
