@@ -161,7 +161,7 @@ export default async function AuraBattleLanding({ params }: { params: Promise<{ 
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-orange-500 to-red-500">
                 {isTr ? "Aura Savaşı & Aura Hesaplama" : "AI Aura Battle & Aura Points Calculator"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "Kim Daha Cool? 1v1 Fotoğraf Testi" : "Who Has More Aura? (1v1 Test)"}
               </span>

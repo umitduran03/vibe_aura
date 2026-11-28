@@ -153,7 +153,7 @@ export default async function ReplyGuruLanding({ params }: { params: Promise<{ l
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-violet-400 via-purple-500 to-indigo-400">
                 {isTr ? "Mesaja Ne Cevap Yazılır?" : "AI Response to Text & Rizz Reply Generator"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "YZ Rizz Cevap Üretici (Reply Guru)" : "Reply Guru — What to Text Back"}
               </span>

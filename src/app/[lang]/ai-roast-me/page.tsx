@@ -102,7 +102,7 @@ export default async function AIRoastMeLanding({ params }: { params: Promise<{ l
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-orange-400 via-amber-500 to-red-500">
                 {isTr ? "AI Fotoğraf Roast (Beni Göm)" : "AI Roast Me"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr
                   ? "Ücretsiz Selfie Vibe Check & Fotoğraf Puanlama Testi"

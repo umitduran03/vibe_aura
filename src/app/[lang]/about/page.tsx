@@ -15,12 +15,14 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const pageUrl = `${baseUrl}/${isTr ? "tr" : "en"}/about`;
 
   return {
-    title: isTr
-      ? "Hakkımızda — VibeCheckr Hikayesi, Teknoloji & Gizlilik Yaklaşımı"
-      : "About VibeCheckr — Our Mission, Technology & Privacy-First Approach",
+    title: {
+      absolute: isTr
+        ? "Hakkımızda — VibeCheckr Hikayesi, Teknoloji & Gizlilik"
+        : "About VibeCheckr — Mission, AI Technology & Privacy",
+    },
     description: isTr
-      ? "VibeCheckr nedir, nasıl çalışır? 13 yapay zeka vibe ve ilişki aracı, 30+ editoryal rehber, Gen-Z Vibe Sözlüğü ve fotoğrafları saklamayan gizlilik odaklı mimarimiz hakkında bilgi edinin."
-      : "Learn about VibeCheckr — an independent AI entertainment and modern relationship literacy studio offering 13 interactive tools, 30+ original guides, and zero-storage image privacy.",
+      ? "VibeCheckr nedir ve nasıl çalışır? 13 yapay zeka vibe aracı, 30+ ilişki rehberi, Gen-Z Vibe Sözlüğü ve fotoğrafları saklamayan gizlilik mimarimizi keşfedin."
+      : "Learn about VibeCheckr — an independent AI entertainment and relationship literacy studio with 13 interactive tools, 30+ guides, and zero-storage photo privacy.",
     alternates: {
       canonical: pageUrl,
       languages: {
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       },
     },
     openGraph: {
-      title: isTr ? "Hakkımızda | VibeCheckr" : "About VibeCheckr | VibeCheckr",
+      title: isTr ? "Hakkımızda | VibeCheckr" : "About Us | VibeCheckr",
       description: isTr
         ? "Yapay zeka vibe analizi, ilişki rehberleri ve gizlilik odaklı tasarım anlayışımız."
         : "Our mission, AI entertainment technology, editorial guides, and privacy-first standards.",

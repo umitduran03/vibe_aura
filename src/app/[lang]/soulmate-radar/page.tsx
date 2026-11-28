@@ -92,7 +92,7 @@ export default async function SoulmateRadarLanding({ params }: { params: Promise
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-rose-500 to-purple-500">
                 {isTr ? "Ruh Eşim Kim? Ücretsiz Ruh Eşi Testi" : "Who Is My Soulmate?"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr
                   ? "Ruh Eşi Portresi & Ruh İkizini Bulma Testi (Soulmate Radar)"

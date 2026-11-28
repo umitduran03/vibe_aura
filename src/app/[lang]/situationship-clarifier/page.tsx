@@ -192,7 +192,7 @@ export default async function SituationshipClarifierLanding({ params }: { params
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-500 to-indigo-500">
                 {isTr ? "Situationship Testi & Çözücü" : "Situationship Test & Clarifier AI"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "'Biz Şimdi Neyiz?' & Belirsiz İlişki Analizi" : "Free 'What Are We?' & Mixed Signal Quiz"}
               </span>

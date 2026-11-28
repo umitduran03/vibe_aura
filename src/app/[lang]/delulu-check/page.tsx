@@ -149,7 +149,7 @@ export default async function DeluluCheckLanding({ params }: { params: Promise<{
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400">
                 {isTr ? "Delulu Check & Delulu Testi" : "Delulu Check & Free AI Delulu Test"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "Delulu muyum Yoksa Karışık Sinyal mi?" : "Am I Delulu or Are They Into Me?"}
               </span>

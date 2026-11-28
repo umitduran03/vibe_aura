@@ -15,9 +15,11 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const pageUrl = `${baseUrl}/${isTr ? "tr" : "en"}/contact`;
 
   return {
-    title: isTr
-      ? "İletişim & Destek — VibeCheckr Ekibine Ulaşın"
-      : "Contact Us & Support — Reach the VibeCheckr Team",
+    title: {
+      absolute: isTr
+        ? "İletişim & Destek — VibeCheckr Ekibine Ulaşın"
+        : "Contact Us & Support — Reach the VibeCheckr Team",
+    },
     description: isTr
       ? "VibeCheckr destek, gizlilik/veri silme talepleri, ödeme & jeton sorunları, editoryal geri bildirim veya iş birlikleri için iletişim kanallarımız."
       : "Contact VibeCheckr support for billing and token inquiries, privacy or GDPR/CCPA data requests, bug reports, editorial feedback, and partnerships.",
@@ -131,7 +133,12 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
         "@type": "Organization",
         name: "VibeCheckr",
         url: "https://thevibecheckr.com",
+        logo: "https://thevibecheckr.com/vibecheckr-markalogo.png",
         email: "vibecheckr.app@gmail.com",
+        sameAs: [
+          "https://www.producthunt.com/products/vibecheckr",
+          "https://www.tiktok.com/@thevibecheckr",
+        ],
       },
     },
     {

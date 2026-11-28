@@ -102,7 +102,7 @@ export default async function ExCompatibilityLanding({ params }: { params: Promi
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-slate-400 via-gray-500 to-indigo-500">
                 {isTr ? "Eski Sevgiliye Mesaj Atmalı Mıyım?" : "Ex Compatibility Test AI"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "Ex Uyum & Barışma Testi" : "Should I Text My Ex or Move On?"}
               </span>

@@ -162,7 +162,7 @@ export default async function ProfileAutopsyLanding({ params }: { params: Promis
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-violet-400 via-purple-400 to-indigo-400">
                 {isTr ? "Tinder, Hinge & Instagram Profil Analizi" : "Hinge, Tinder & Instagram Profile Review AI"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "Profil Otopsisi YZ" : "Free Profile Autopsy"}
               </span>

@@ -192,7 +192,7 @@ export default async function ToxicExScannerLanding({ params }: { params: Promis
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-red-400 via-rose-500 to-orange-500">
                 {isTr ? "Toksik İlişki & Red Flag Testi" : "Toxic Ex Scanner & Red Flag Test AI"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "Narsist Ex Tarayıcı (Fotoğraf & Mesaj)" : "Narcissist & Manipulation Detector"}
               </span>

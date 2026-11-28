@@ -92,7 +92,7 @@ export default async function CrushCalculatorLanding({ params }: { params: Promi
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-500 to-pink-500">
                 {isTr ? "Benden Hoşlanıyor mu?" : "AI Crush Calculator"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr
                   ? "Platonik Aşk & Crush Uyum Testi — Gerçekten Oluru Var Mı?"

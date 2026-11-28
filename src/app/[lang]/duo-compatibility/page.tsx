@@ -137,7 +137,7 @@ export default async function DuoCompatibilityLanding({ params }: { params: Prom
             <h1 className="tracking-tight">
               <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400">
                 {isTr ? "Çift & Sevgili Uyum Testi" : "AI Couple & Duo Compatibility Test"}
-              </span>
+              </span>{" "}
               <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
                 {isTr ? "2 Fotoğraftan İlişki & Burç Kimyası" : "2-Photo Relationship & Zodiac Chemistry"}
               </span>

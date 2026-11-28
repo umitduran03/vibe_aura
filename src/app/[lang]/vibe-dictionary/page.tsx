@@ -122,7 +122,7 @@ export default function VibeDictionaryPage() {
               {locale === "tr"
                 ? "Vibe Check, Rizz, Ick & Delulu Ne Demek?"
                 : "Vibe Check, Rizz, 0 Rizz & Ick Meaning"}
-            </span>
+            </span>{" "}
             <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
               {locale === "tr"
                 ? "Gen-Z & İlişki Terimleri Sözlüğü (300+ Terim)"
