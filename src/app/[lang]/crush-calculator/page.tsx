@@ -83,16 +83,23 @@ export default async function CrushCalculatorLanding({ params }: { params: Promi
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-16">
           <div
-            className="flex-1 space-y-6"
+            className="flex-1 space-y-4 sm:space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(168,85,247,0.2)]">
               <InfinityIcon className="w-4 h-4" />
               <span>{isTr ? "Delulu Seviyesi: %99" : "Delulu Level: 99%"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-500 to-pink-500">
-              {isTr ? "Benden Hoşlanıyor mu? Platonik Aşk & Crush Uyum Testi — Gerçekten Oluru Var Mı?" : "AI Crush Calculator — Does My Crush Like Me? (Free 2-Photo Test)"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-500 to-pink-500">
+                {isTr ? "Benden Hoşlanıyor mu?" : "AI Crush Calculator"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr
+                  ? "Platonik Aşk & Crush Uyum Testi — Gerçekten Oluru Var Mı?"
+                  : "Does My Crush Like Me? (Free 2-Photo Test)"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr
                 ? "Sana 3 gün önce attığı o emojinin ne anlama geldiğini düşünmeyi bırak. İkinizin birer fotoğrafını yükle, yapay zeka aranızdaki platonik enerjiyi okusun ve acı gerçekleri yüzüne vursun."
                 : "Stop overanalyzing that emoji they sent 3 days ago. Upload both your photos, let the AI read the platonic energy between you, and give you the brutal truth."}

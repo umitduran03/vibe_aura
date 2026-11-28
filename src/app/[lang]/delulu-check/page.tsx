@@ -141,21 +141,20 @@ export default async function DeluluCheckLanding({ params }: { params: Promise<{
 
         {/* ── HERO ── */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(251,191,36,0.2)]">
               <Brain className="w-4 h-4" />
               <span>{isTr ? "Yapay Zeka Gerçeklik Testi" : "AI Reality Check"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400">
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400">
                 {isTr ? "Delulu Check & Delulu Testi" : "Delulu Check & Free AI Delulu Test"}
               </span>
-              <br />
-              <span className="text-white/90 text-2xl md:text-4xl">
-                {isTr ? "— Delulu muyum Yoksa Karışık Sinyal mi?" : "— Am I Delulu or Are They Into Me?"}
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "Delulu muyum Yoksa Karışık Sinyal mi?" : "Am I Delulu or Are They Into Me?"}
               </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr
                 ? "Karışık sinyaller mi alıyorsun, yoksa tamamen mi delulu'sun? Durumu yapay zekaya anlat ve ikinci mesajı atmadan önce acımasız bir gerçeklik tokadı ye."
                 : "Getting mixed signals or just being delusional? Drop the situation to the AI and get an unfiltered reality check before you embarrass yourself with a double text."}

@@ -128,16 +128,21 @@ export default async function DuoCompatibilityLanding({ params }: { params: Prom
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
           <div
-            className="flex-1 space-y-6"
+            className="flex-1 space-y-4 sm:space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(236,72,153,0.2)]">
               <Heart className="w-4 h-4 fill-pink-400" />
               <span>{isTr ? "İlişki Kimyası YZ" : "Relationship Chemistry AI"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400">
-              {isTr ? "Çift & Sevgili Uyum Testi — 2 Fotoğraftan İlişki & Burç Kimyası" : "AI Couple & Duo Compatibility Test — 2-Photo Relationship & Zodiac Chemistry"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400">
+                {isTr ? "Çift & Sevgili Uyum Testi" : "AI Couple & Duo Compatibility Test"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "2 Fotoğraftan İlişki & Burç Kimyası" : "2-Photo Relationship & Zodiac Chemistry"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr 
                 ? "Ruh eşi misiniz yoksa yürüyen bir felaket mi? İki selfie yükleyin ve yapay zekamız enerji uyumunuzu, aura birleşiminizi ve acımasız ilişki tahmininizi hesaplasın."
                 : "Are you soulmates or a walking disaster? Upload two selfies and our AI will calculate your energetic match, aura blend, and brutal relationship forecast."}

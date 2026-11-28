@@ -154,15 +154,20 @@ export default async function ProfileAutopsyLanding({ params }: { params: Promis
 
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(124,58,237,0.2)]">
               <Sparkles className="w-4 h-4" />
               <span>{isTr ? "Yapay Zeka Profil Analizi" : "AI Profile Analysis"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-violet-400 via-purple-400 to-indigo-400">
-              {isTr ? "Tinder, Hinge & Instagram Profil Analizi — Profil Otopsisi YZ" : "Hinge, Tinder & Instagram Profile Review AI — Free Profile Autopsy"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-violet-400 via-purple-400 to-indigo-400">
+                {isTr ? "Tinder, Hinge & Instagram Profil Analizi" : "Hinge, Tinder & Instagram Profile Review AI"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "Profil Otopsisi YZ" : "Free Profile Autopsy"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr
                 ? "Kendi profilindeki toksik hataları yüzüne vuran veya Dedektif Moduyla flörtünü stalklayıp gerçek niyetini ifşa eden yapay zeka."
                 : "The AI that roasts your own profile's red flags, or uses Detective Mode to stalk your crush's true vibe before you swipe right."}

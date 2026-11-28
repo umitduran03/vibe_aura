@@ -240,10 +240,10 @@ export default async function TrendArticlePage({ params }: { params: Promise<{ s
             <span>•</span>
             <span>{article.readTime}</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-black mb-6 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black mb-5 tracking-tight leading-snug">
             {article.title}
           </h1>
-          <p className="text-xl text-white/70 leading-relaxed font-medium">
+          <p className="text-base sm:text-lg text-white/70 leading-relaxed font-medium">
             {article.content.intro}
           </p>
         </header>

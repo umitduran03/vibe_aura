@@ -83,16 +83,23 @@ export default async function BffVibeCheckLanding({ params }: { params: Promise<
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-16">
           <div
-            className="flex-1 space-y-6"
+            className="flex-1 space-y-4 sm:space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(34,211,238,0.2)]">
               <PartyPopper className="w-4 h-4" />
               <span>{isTr ? "Kaos İkilisi" : "Chaotic Duo"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500">
-              {isTr ? "Arkadaşlık Testi & BFF Kanka Uyumu — En İyi Arkadaş Testi (2 Fotoğraflı)" : "BFF Vibe Check — Free AI Best Friend Quiz & Friendship Compatibility Test"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500">
+                {isTr ? "Arkadaşlık Testi & BFF Kanka Uyumu" : "BFF Vibe Check"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr
+                  ? "En İyi Arkadaş Testi (2 Fotoğraflı)"
+                  : "Free AI Best Friend Quiz & Friendship Compatibility Test"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr
                 ? "İkinizin bir fotoğrafını yükle ve yapay zeka bu arkadaşlığın ne kadar derin, toksik veya eğlenceli bir kaos olduğunu saniyeler içinde analiz etsin."
                 : "Upload a pic of you two and let the AI analyze exactly how deep, toxic, or hilariously chaotic your friendship really is."}

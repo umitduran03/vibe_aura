@@ -152,16 +152,21 @@ export default async function AuraBattleLanding({ params }: { params: Promise<{ 
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
           <div
-            className="flex-1 space-y-6"
+            className="flex-1 space-y-4 sm:space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(245,158,11,0.2)]">
               <Swords className="w-4 h-4" />
               <span>{isTr ? "Uyarı: Egolar İncinir" : "Warning: Egos Will Break"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-orange-500 to-red-500">
-              {isTr ? "Aura Savaşı & Aura Hesaplama — Kim Daha Cool? 1v1 Fotoğraf Testi" : "AI Aura Battle & Aura Points Calculator — Who Has More Aura? (1v1 Test)"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-orange-500 to-red-500">
+                {isTr ? "Aura Savaşı & Aura Hesaplama" : "AI Aura Battle & Aura Points Calculator"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "Kim Daha Cool? 1v1 Fotoğraf Testi" : "Who Has More Aura? (1v1 Test)"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr 
                 ? "Sen mi daha havalısın yoksa arkadaşın mı? İkinizin de fotoğrafını yükle, yapay zeka auralarınızı çarpıştırsın. Kazanan ana karakter ilan edilirken kaybeden fena gömülecek!"
                 : "Who has more main character energy? Upload both your photos and let the AI clash your auras. The winner takes the crown, the loser gets brutally roasted."}

@@ -117,10 +117,19 @@ export default function VibeDictionaryPage() {
             <BookOpen className="w-3.5 h-3.5" />
             <span>{s.heroBadge}</span>
           </div>
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400">
-            {s.heroH1}
+          <h1 className="tracking-tight">
+            <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400">
+              {locale === "tr"
+                ? "Vibe Check, Rizz, Ick & Delulu Ne Demek?"
+                : "Vibe Check, Rizz, 0 Rizz & Ick Meaning"}
+            </span>
+            <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+              {locale === "tr"
+                ? "Gen-Z & İlişki Terimleri Sözlüğü (300+ Terim)"
+                : "Gen-Z Slang & Dating Dictionary (300+ Terms)"}
+            </span>
           </h1>
-          <p className="text-lg text-white/70 leading-relaxed">
+          <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed">
             {s.heroSubtitle}
           </p>
         </motion.div>

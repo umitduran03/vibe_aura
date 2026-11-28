@@ -165,7 +165,7 @@ export default function TrendsHubPage() {
             <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
               <TrendingUp className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-cyan-400">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold leading-snug bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-cyan-400">
               {s.title}
             </h1>
           </div>
@@ -174,8 +174,8 @@ export default function TrendsHubPage() {
         {/* Intro & Search */}
         <div className="mb-16 flex flex-col md:flex-row md:items-end justify-between gap-8">
           <div className="flex-1 max-w-2xl">
-            <h2 className="text-4xl md:text-5xl font-black mb-6 tracking-tight">{s.intro}</h2>
-            <p className="text-white/70 text-lg md:text-xl leading-relaxed">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black mb-4 tracking-tight leading-snug">{s.intro}</h2>
+            <p className="text-white/70 text-sm sm:text-base md:text-lg leading-relaxed">
               {s.introPara}
             </p>
           </div>

@@ -83,18 +83,23 @@ export default async function SoulmateRadarLanding({ params }: { params: Promise
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-16">
           <div
-            className="flex-1 space-y-6"
+            className="flex-1 space-y-4 sm:space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-pink-500/10 border border-pink-500/30 text-pink-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(244,114,182,0.2)]">
               <HeartHandshake className="w-4 h-4" />
               <span>{isTr ? "Ruh Eşin Seni Bekliyor" : "Your Soulmate is Waiting"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-rose-500 to-purple-500">
-              {isTr
-                ? "Ruh Eşim Kim? Ücretsiz Ruh Eşi Testi, Ruh Eşi Portresi & Ruh İkizini Bulma Testi (Soulmate Radar)"
-                : "Who Is My Soulmate? Free AI Soulmate Radar, Soulmate Test & Portrait Reading"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-rose-500 to-purple-500">
+                {isTr ? "Ruh Eşim Kim? Ücretsiz Ruh Eşi Testi" : "Who Is My Soulmate?"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr
+                  ? "Ruh Eşi Portresi & Ruh İkizini Bulma Testi (Soulmate Radar)"
+                  : "Free AI Soulmate Radar, Soulmate Test & Portrait Reading"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr
                 ? "Ruh eşim kim ve nasıl biri? Yanlış insanlarla vakit kaybetmeyi bırak. Selfie yükle; yapay zeka auranı tarasın, ruh eşi portreni (ideal karakter ve görünüm arketipini), burç uyumunu ve ruh ikizinle nerede tanışacağınızı anında açıklasın."
                 : "Stop wasting time on the wrong people. Upload a selfie to the free AI Soulmate Radar test to get your written soulmate portrait, twin flame aura match, ideal zodiac sign, and where you'll meet."}

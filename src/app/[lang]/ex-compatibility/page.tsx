@@ -93,16 +93,21 @@ export default async function ExCompatibilityLanding({ params }: { params: Promi
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
           <div
-            className="flex-1 space-y-6"
+            className="flex-1 space-y-4 sm:space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-500/10 border border-slate-500/30 text-slate-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(148,163,184,0.2)]">
               <AlertOctagon className="w-4 h-4" />
               <span>{isTr ? "Kapatılan Defterleri Açıyoruz" : "Opening Closed Chapters"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-400 via-gray-500 to-indigo-500">
-              {isTr ? "Eski Sevgiliye Mesaj Atmalı Mıyım? Ex Uyum & Barışma Testi" : "Ex Compatibility Test AI — Should I Text My Ex or Move On?"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-slate-400 via-gray-500 to-indigo-500">
+                {isTr ? "Eski Sevgiliye Mesaj Atmalı Mıyım?" : "Ex Compatibility Test AI"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "Ex Uyum & Barışma Testi" : "Should I Text My Ex or Move On?"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr 
                 ? "Gecenin bir yarısı 'acaba yanlış mı yaptık' diye düşünmeyi bırak. İkinizin fotoğraflarını yükle ve yapay zekanın auralarınızı çarpıştırarak aslında ne kadar toksik bir ikili olduğunuzu sana kanıtlamasına izin ver."
                 : "Stop wondering 'what if' at 2 AM. Upload both photos and let the AI clash your auras to prove exactly how toxic you two really were together."}

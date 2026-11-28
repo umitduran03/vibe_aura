@@ -242,7 +242,7 @@ export default function FAQPage() {
             <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 shadow-[0_0_15px_rgba(6,182,212,0.2)]">
               <MessageCircleQuestion className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl md:text-4xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight leading-snug bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
               {s.title}
             </h1>
           </div>
@@ -252,7 +252,7 @@ export default function FAQPage() {
         <motion.p
           initial={false}
           animate={{ opacity: 1 }}
-          className="text-white/70 text-lg md:text-xl mb-12 leading-relaxed"
+          className="text-white/70 text-sm sm:text-base md:text-lg mb-10 leading-relaxed"
         >
           {s.intro}
         </motion.p>

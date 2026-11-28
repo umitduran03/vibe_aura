@@ -184,15 +184,20 @@ export default async function SituationshipClarifierLanding({ params }: { params
 
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(168,85,247,0.2)]">
               <span className="text-base leading-none">🤡</span>
               <span>{isTr ? `"Biz şimdi neyiz?" Çözücü` : `The "What are we?" Decoder`}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-500 to-indigo-500">
-              {isTr ? "Situationship Testi & Çözücü — 'Biz Şimdi Neyiz?' & Belirsiz İlişki Analizi" : "Situationship Test & Clarifier AI — Free 'What Are We?' & Mixed Signal Quiz"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-500 to-indigo-500">
+                {isTr ? "Situationship Testi & Çözücü" : "Situationship Test & Clarifier AI"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "'Biz Şimdi Neyiz?' & Belirsiz İlişki Analizi" : "Free 'What Are We?' & Mixed Signal Quiz"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr 
                 ? "Belirsizlikten yoruldun mu? Onun mesajlarını aşırı analiz etmeyi bırak ve yapay zekamızın aranızdaki o gerçek enerjiyi okumasına izin ver."
                 : "Tired of the grey zone? Stop overanalyzing their texts and let our AI read the actual energy between you two."}

@@ -145,17 +145,20 @@ export default async function ReplyGuruLanding({ params }: { params: Promise<{ l
 
         {/* ── HERO ── */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(139,92,246,0.2)]">
               <span className="text-base leading-none">💬</span>
               <span>{isTr ? "Akıl Oyunlarını Kazan" : "Win The Mind Games"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-violet-400 via-purple-500 to-indigo-400">
-              {isTr
-                ? "Mesaja Ne Cevap Yazılır? YZ Rizz Cevap Üretici (Reply Guru)"
-                : "AI Response to Text & Rizz Reply Generator (Reply Guru) — What to Text Back"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-violet-400 via-purple-500 to-indigo-400">
+                {isTr ? "Mesaja Ne Cevap Yazılır?" : "AI Response to Text & Rizz Reply Generator"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "YZ Rizz Cevap Üretici (Reply Guru)" : "Reply Guru — What to Text Back"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr
                 ? "20 dakikadır klavyeye mi bakıyorsun? Mesajın ekran görüntüsünü sal ve yapay zekanın tam o mükemmel toksik, cool veya garantici cevabı yapıştırmasına izin ver."
                 : "Not sure how to respond to this message? Drop a screenshot or paste their text into our free AI text response generator & flirty texting and reply generator for instant W rizz comebacks."}

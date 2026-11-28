@@ -93,18 +93,23 @@ export default async function AIRoastMeLanding({ params }: { params: Promise<{ l
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
           <div
-            className="flex-1 space-y-6"
+            className="flex-1 space-y-4 sm:space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/30 text-orange-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(249,115,22,0.2)]">
               <AlertTriangle className="w-4 h-4" />
               <span>{isTr ? "Uyarı: Egonuz Zarar Görebilir" : "Warning: Ego Damage Inbound"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-orange-400 via-amber-500 to-red-500">
-              {isTr
-                ? "AI Fotoğraf Roast (Beni Göm) — Ücretsiz Selfie Vibe Check & Fotoğraf Puanlama Testi"
-                : "AI Roast Me — Free AI Selfie Roasts, Image Vibe Check & 0–100 Aura Score"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-orange-400 via-amber-500 to-red-500">
+                {isTr ? "AI Fotoğraf Roast (Beni Göm)" : "AI Roast Me"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr
+                  ? "Ücretsiz Selfie Vibe Check & Fotoğraf Puanlama Testi"
+                  : "Free AI Selfie Roasts, Image Vibe Check & 0–100 Aura Score"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr 
                 ? "Burçlardan gelen tatlı yalanlardan sıkılmadın mı? Bir selfie yükle ve yapay zekanın tüm karakter defolarını, saklamaya çalıştığın ezik yanlarını yüzüne vurmasına izin ver."
                 : "Tired of sweet horoscopes? Upload a selfie and let our AI ruthlessly expose every character flaw, insecurity, and cringe trait you try so hard to hide."}

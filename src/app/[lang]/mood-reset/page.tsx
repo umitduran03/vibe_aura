@@ -90,15 +90,20 @@ export default async function MoodResetLanding({ params }: { params: Promise<{ l
 
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(52,211,153,0.2)]">
               <span className="text-base leading-none">🔋</span>
               <span>{isTr ? "Enerjini Fulleyelim" : "Recharge Your Energy"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500">
-              {isTr ? "Overthinking & Stres Çözücü (Mood Reset YZ) — Eksi Auranı Sıfırla & Modunu Yükselt" : "Mood Reset AI — Stop Overthinking, Fix Negative Aura & Stop Spiraling"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500">
+                {isTr ? "Overthinking & Stres Çözücü (Mood Reset YZ)" : "Mood Reset AI"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "Eksi Auranı Sıfırla & Modunu Yükselt" : "Stop Overthinking, Fix Negative Aura & Stop Spiraling"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr 
                 ? "Kötü bir gün mü geçiriyorsun? Sadece seni onaylayan arkadaşlarına sızlanmayı bırak. Kendine gelmek ve vibe'ını düzeltmek için yapay zekadan acımasızca dürüst bir gerçeklik tokatı ye."
                 : "Having a bad day? Stop complaining to friends who just agree with you. Get a brutally honest AI wake-up call to snap out of it and fix your vibe."}

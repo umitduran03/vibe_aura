@@ -184,15 +184,20 @@ export default async function ToxicExScannerLanding({ params }: { params: Promis
 
         {/* Hero Section */}
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(239,68,68,0.2)]">
               <AlertTriangle className="w-4 h-4" />
               <span>{isTr ? "Uyarı: Aşırı Linç İçerir" : "Warning: Brutally Honest"}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-r from-red-400 via-rose-500 to-orange-500">
-              {isTr ? "Toksik İlişki & Red Flag Testi — Narsist Ex Tarayıcı (Fotoğraf & Mesaj)" : "Toxic Ex Scanner & Red Flag Test AI — Narcissist & Manipulation Detector"}
+            <h1 className="tracking-tight">
+              <span className="block text-2xl sm:text-3xl md:text-4xl font-black leading-[1.15] bg-clip-text text-transparent bg-gradient-to-r from-red-400 via-rose-500 to-orange-500">
+                {isTr ? "Toksik İlişki & Red Flag Testi" : "Toxic Ex Scanner & Red Flag Test AI"}
+              </span>
+              <span className="block mt-2 text-base sm:text-lg md:text-xl font-semibold text-white/85 leading-snug">
+                {isTr ? "Narsist Ex Tarayıcı (Fotoğraf & Mesaj)" : "Narcissist & Manipulation Detector"}
+              </span>
             </h1>
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[17px] text-white/70 leading-relaxed max-w-xl">
               {isTr 
                 ? "Hâlâ ona mı takıksın? Şu mesaja cevap vermeyi bırak da yapay zekamız onun aurasını bir okusun. Bir fotoğrafını yükle ve o kör kütük aşıkken tamamen görmezden geldiğin o devasa red flag'lerle yüzleş."
                 : "Still hung up on them? Stop texting back and let our AI read their aura. Upload a photo and discover the red flags you completely ignored."}
