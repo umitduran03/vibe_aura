@@ -49,7 +49,10 @@ export function buildToolJsonLd({
       name: "VibeCheckr",
       url: BASE_URL,
       logo: `${BASE_URL}/v-wave.png`,
-      sameAs: ["https://www.producthunt.com/products/vibecheckr"],
+      sameAs: [
+        "https://www.producthunt.com/products/vibecheckr",
+        "https://www.tiktok.com/@thevibecheckr",
+      ],
     },
   };
 

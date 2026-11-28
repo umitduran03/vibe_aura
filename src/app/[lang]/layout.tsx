@@ -192,6 +192,7 @@ export default async function LocaleLayout({ children, params }: Props) {
                 url: `https://thevibecheckr.com/${lang}`,
                 sameAs: [
                   "https://www.producthunt.com/products/vibecheckr",
+                  "https://www.tiktok.com/@thevibecheckr",
                 ],
                 inLanguage: isTr ? "tr-TR" : "en-US",
                 description: isTr
@@ -225,6 +226,7 @@ export default async function LocaleLayout({ children, params }: Props) {
                   logo: "https://thevibecheckr.com/v-wave.png",
                   sameAs: [
                     "https://www.producthunt.com/products/vibecheckr",
+                    "https://www.tiktok.com/@thevibecheckr",
                   ],
                 },
                 featureList: isTr

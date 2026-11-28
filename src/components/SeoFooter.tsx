@@ -320,8 +320,15 @@ export default function SeoFooter() {
         <p className="text-white/40 text-xs">
           {s.copyright.replace("{year}", String(currentYear))}
         </p>
-        <div className="flex gap-4">
-          {/* Social placeholders if needed in future */}
+        <div className="flex items-center gap-4">
+          <a
+            href="https://www.tiktok.com/@thevibecheckr"
+            target="_blank"
+            rel="noopener noreferrer me"
+            className="text-white/40 hover:text-white/80 transition-colors text-xs font-medium"
+          >
+            TikTok @thevibecheckr
+          </a>
         </div>
       </div>
     </footer>

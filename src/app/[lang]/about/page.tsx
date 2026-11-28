@@ -133,7 +133,10 @@ export default async function AboutPage({ params }: { params: Promise<{ lang: st
         url: "https://thevibecheckr.com",
         logo: "https://thevibecheckr.com/vibecheckr-markalogo.png",
         email: "vibecheckr.app@gmail.com",
-        sameAs: ["https://www.producthunt.com/products/vibecheckr"],
+        sameAs: [
+          "https://www.producthunt.com/products/vibecheckr",
+          "https://www.tiktok.com/@thevibecheckr",
+        ],
       },
     },
     {
