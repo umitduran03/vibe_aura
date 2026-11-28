@@ -350,15 +350,12 @@ export default async function LocaleLayout({ children, params }: Props) {
           `}} />
 
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {/* WebP: ~49 KB | PNG fallback: 73 KB (eski tarayıcılar için) */}
-          <picture>
-            <source srcSet="/v-wave.webp" type="image/webp" />
-            <img src="/v-wave.png" alt="VibeCheckr" className="wave-img" width={250} height={176} />
-          </picture>
+          {/* WebP: ~49 KB — Yalnızca ana uygulamada (/en, /tr) yüklenir; SEO sayfalarında preload tarayıcı bant genişliğini harcamaz */}
+          <img id="global-loader-img" alt="VibeCheckr" className="wave-img" width={250} height={176} />
         </div>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=location.pathname.replace(/\\/+$/,"");if(p&&p!=="/en"&&p!=="/tr"){var l=document.getElementById("global-loader");if(l)l.style.display="none";}}catch(e){}})();`,
+            __html: `(function(){try{var p=location.pathname.replace(/\\/+$/,"");var l=document.getElementById("global-loader");if(p&&p!=="/en"&&p!=="/tr"){if(l)l.style.display="none";}else{var i=document.getElementById("global-loader-img");if(i)i.src="/v-wave.webp";}}catch(e){}})();`,
           }}
         />
 

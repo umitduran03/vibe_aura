@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useParams, usePathname } from "next/navigation";
 import { Sparkles, ArrowRight, Globe } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
-import { trendsDataEn, trendsDataTr } from "@/lib/trends-data";
+import { trendsLinksEn, trendsLinksTr } from "@/lib/trends-links";
 
 const strings = {
   en: {
@@ -72,7 +72,7 @@ export default function SeoFooter() {
   const isTr = locale === "tr";
   const altLocale = isTr ? "en" : "tr";
   const s = strings[locale] ?? strings.en;
-  const currentTrends = isTr ? trendsDataTr : trendsDataEn;
+  const currentTrends = isTr ? trendsLinksTr : trendsLinksEn;
   const topReads = currentTrends;
 
   // Build exact counterpart URL in the other language for crawler discovery
@@ -114,6 +114,8 @@ export default function SeoFooter() {
                 style={{ width: '250px', height: '54px' }} 
                 width="250" 
                 height="54" 
+                loading="lazy"
+                decoding="async"
               />
             </a>
           </div>

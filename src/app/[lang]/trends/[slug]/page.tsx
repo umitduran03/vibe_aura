@@ -2,6 +2,7 @@ import React from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, Sparkles, CheckCircle2, ChevronRight } from "lucide-react";
 import { trendsDataEn, trendsDataTr } from "@/lib/trends-data";
 import SeoFooter from "@/components/SeoFooter";
@@ -209,9 +210,13 @@ export default async function TrendArticlePage({ params }: { params: Promise<{ s
     <div className="min-h-dvh bg-[#050510] text-white selection:bg-indigo-500/30">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-indigo-600/10 blur-[150px]" />
-      </div>
+      <div
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{
+          background:
+            "radial-gradient(circle at 15% 10%, rgba(79, 70, 229, 0.12) 0%, transparent 55%)",
+        }}
+      />
 
       <article className="relative z-10 max-w-3xl mx-auto px-6 py-12 md:py-20">
         {/* Navigation */}
@@ -264,11 +269,13 @@ export default async function TrendArticlePage({ params }: { params: Promise<{ s
         {/* Hero Image */}
         {article.imageUrl && (
           <div className="mb-16 rounded-3xl overflow-hidden border border-white/10 shadow-2xl relative aspect-video bg-white/5">
-            <img 
-              src={article.imageUrl} 
-              alt={article.title} 
-              className="w-full h-full object-cover"
-              loading="lazy"
+            <Image
+              src={article.imageUrl}
+              alt={article.title}
+              fill
+              priority
+              sizes="(max-width: 768px) 100vw, 768px"
+              className="object-cover"
             />
           </div>
         )}

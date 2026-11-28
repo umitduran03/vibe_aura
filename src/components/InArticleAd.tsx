@@ -24,12 +24,12 @@ export default function InArticleAd() {
       console.error("InArticleAd AdSense error", e);
     }
 
-    // Unfilled durumunda kapsayıcıyı gizle
+    // Unfilled durumunda reklam etiketini gizle (dış kapsayıcı zaten marjsız olduğu için CLS oluşmaz)
     const observer = new MutationObserver(() => {
       const status = insRef.current?.getAttribute("data-ad-status");
       if (status === "unfilled") {
-        if (insRef.current?.parentElement) {
-          insRef.current.parentElement.style.display = "none";
+        if (insRef.current) {
+          insRef.current.style.display = "none";
         }
       } else if (status === "filled") {
         setIsFilled(true);
@@ -43,7 +43,7 @@ export default function InArticleAd() {
   }, []);
 
   return (
-    <div className="my-8 w-full text-center flex items-center justify-center">
+    <div className={isFilled ? "my-8 w-full text-center flex items-center justify-center" : "w-full text-center overflow-hidden"}>
       <ins
         ref={insRef}
         className="adsbygoogle"

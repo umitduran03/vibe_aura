@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { getFirebaseToken } from '@/lib/firebase';
 
 export function usePushNotifications() {
   const [fcmToken, setFcmToken] = useState<string | null>(null);
@@ -19,16 +18,6 @@ export function usePushNotifications() {
       const isNative = Capacitor.isNativePlatform();
       
       if (!isNative) {
-        // Web Push using Firebase JS SDK
-        try {
-          const token = await getFirebaseToken();
-          if (token && isMounted) {
-            setFcmToken(token);
-            console.log("Web FCM Token:", token);
-          }
-        } catch (e) {
-          console.warn("Web Push not supported or blocked:", e);
-        }
         return;
       }
 

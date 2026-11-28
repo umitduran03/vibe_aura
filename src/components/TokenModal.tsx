@@ -81,8 +81,8 @@ const getTokensConfig = (
   const vipPackages = [
     {
       id: "vip_24h",
-      name: isTr ? "Dedikodu Pass (24 Saat)" : "24h Gossip Pass",
-      desc: isTr ? "✦ 24 Saat Sınırsız (Tek Çekim)" : "✦ 24h Unlimited (One-time)",
+      name: isTr ? "Dedikodu Pass" : "Gossip Pass",
+      desc: isTr ? "✦ 24 Saat Sınırsız" : "✦ 24h Unlimited",
       price: "$1.99",
       icon: <Flame className="h-5 w-5" />,
       color: "#ec4899",
