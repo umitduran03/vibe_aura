@@ -18,7 +18,7 @@ const faqs = {
     },
     {
       question: "Is VibeCheckr completely free? Do I need an account?",
-      answer: "Yes! VibeCheckr is 100% free to start and requires no account registration—you can jump right in with 1-Click Guest Mode or Google Sign-In to claim 5 free welcome tokens immediately. Linking a Guest account later gives +5 bonus tokens, and sharing a result card earns +2 free tokens.",
+      answer: "Yes! VibeCheckr is 100% free to start and requires no account registration—you can jump right in with 1-Click Guest Mode (4 free welcome tokens) or Google/Apple Sign-In (10 free tokens immediately). Linking a Guest account later gives +6 bonus tokens, inviting a friend gives +5 tokens to both of you, building daily streaks unlocks +3 to +50 rank tokens, and sharing a result card earns +2 free tokens. If you ever want extra scans without waiting, optional micro-packs start at $0.99 for the one-time 25-token Welcome Pack or $1.99 for the 24-Hour Unlimited Gossip Pass.",
     },
     {
       question: "What is the best free AI tool for getting a vibe check on my selfie?",
@@ -80,7 +80,7 @@ const faqs = {
     },
     {
       question: "Gerçekten tamamen ücretsiz mi? Hesap açmak zorunlu mu?",
-      answer: "Evet! VibeCheckr'a başlamak tamamen ücretsizdir ve hesap açma zorunluluğu yoktur. Tek tıkla Misafir Girişi veya Google girişi yaparak anında 5 ücretsiz hoş geldin jetonu alabilirsin. Misafir hesabını sonradan Google/Apple'a bağladığında +5 bonus jeton, sonuç kartını paylaştığında ise +2 bedava jeton daha kazanırsın.",
+      answer: "Evet! VibeCheckr'a başlamak tamamen ücretsizdir ve hesap açma zorunluluğu yoktur. Tek tıkla Misafir Girişi yaparak 4, Google/Apple girişiyle ise anında 10 ücretsiz hoş geldin jetonu alabilirsin. Misafir hesabını sonradan bağladığında +6 bonus jeton, arkadaşını davet ettiğinde ikinize de +5 jeton, günlük serini büyüttükçe +3 ila +50 rütbe jetonu ve sonuç kartını paylaştığında +2 bedava jeton daha kazanırsın. Beklemeden sınırsız devam etmek istersen de tek seferlik $0.99 Hoş Geldin Paketi (25 jeton) veya taahhütsüz $1.99 24 Saatlik Dedikodu Pass seçenekleri mevcuttur.",
     },
     {
       question: "Selfie fotoğrafımdan ücretsiz yapay zeka vibe check testi yapmak için en iyi araç hangisi?",

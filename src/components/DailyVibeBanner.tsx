@@ -10,6 +10,7 @@ import { db, auth } from "@/lib/firebase";
 import { useAppStore } from "@/store/useAppStore";
 import { useT } from "@/hooks/useT";
 import { getApiUrl } from "@/lib/api";
+import { buildShareUrl } from "@/lib/economy";
 
 export default function DailyVibeBanner() {
   const userId = useAppStore((s) => s.userId);
@@ -164,12 +165,13 @@ export default function DailyVibeBanner() {
       const file = new File([blob], "vibecheckr-daily-vibe.png", { type: "image/png" });
 
       // Locale-aware share text with URL
+      const shareUrl = buildShareUrl(userId);
       const shareTitle = locale === "tr"
         ? "Bugünkü Vibe'ım — VibeCheckr"
         : "My Daily Vibe — VibeCheckr";
       const shareText = locale === "tr"
-        ? `Yapay zeka bugünkü vibe'ımı okudu 👀 Seninkini de görmek ister misin?\n👉 thevibecheckr.com`
-        : `AI just read my daily vibe and it's EERILY accurate 👀\nCheck yours 👉 thevibecheckr.com`;
+        ? `Yapay zeka bugünkü vibe'ımı okudu 👀 Seninkini de görmek ister misin?\n👉 ${shareUrl}`
+        : `AI just read my daily vibe and it's EERILY accurate 👀\nCheck yours 👉 ${shareUrl}`;
 
       let didShare = false;
 

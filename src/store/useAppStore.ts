@@ -129,6 +129,8 @@ interface AppState {
   tokenBalance: number;
   isBalanceLoaded: boolean;
   isTokenModalOpen: boolean;
+  tokenModalInitialView: "gate" | "store";
+  unlockAnalysisTrigger: number;
   isSettingsOpen: boolean;
 
   // — Result (AI JSON — Solo) —
@@ -137,6 +139,9 @@ interface AppState {
 
   // — VIP / Subscription —
   vipExpiry: string | null;
+  welcomeOfferClaimed: boolean;
+  claimedStreakMilestones: number[];
+  rewardToastMessage: string | null;
 
   // — Extras —
   extrasType: ExtrasType | null;
@@ -177,6 +182,8 @@ interface AppState {
   setTokenBalance: (balance: number) => void;
   setBalanceLoaded: (loaded: boolean) => void;
   setTokenModalOpen: (isOpen: boolean) => void;
+  openTokenModal: (initialView?: "gate" | "store") => void;
+  triggerUnlockAnalysis: () => void;
   setSettingsOpen: (isOpen: boolean) => void;
   setScreen: (screen: AppScreen) => void;
   setWizardStep: (step: number, direction: number) => void;
@@ -192,6 +199,9 @@ interface AppState {
   setAuthSettling: (v: boolean) => void;
   setHasAcceptedTerms: (v: boolean | null) => void;
   setVipExpiry: (expiry: string | null) => void;
+  setWelcomeOfferClaimed: (claimed: boolean) => void;
+  setClaimedStreakMilestones: (milestones: number[]) => void;
+  setRewardToastMessage: (msg: string | null) => void;
   setIsConnecting: (v: boolean) => void;
 
   setDeferredPrompt: (prompt: any | null) => void;
@@ -264,12 +274,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   tokenBalance: 0,
   isBalanceLoaded: false,
   isTokenModalOpen: false,
+  tokenModalInitialView: "gate",
+  unlockAnalysisTrigger: 0,
   isSettingsOpen: false,
 
   auraResult: null,
   isAnalyzing: false,
 
   vipExpiry: null,
+  welcomeOfferClaimed: false,
+  claimedStreakMilestones: [],
+  rewardToastMessage: null,
   isConnecting: false,
 
   extrasType: null,
@@ -299,7 +314,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   setLocale: (locale) => set({ locale }),
   setTokenBalance: (balance) => set({ tokenBalance: balance, isBalanceLoaded: true }),
   setBalanceLoaded: (loaded) => set({ isBalanceLoaded: loaded }),
-  setTokenModalOpen: (isOpen) => set({ isTokenModalOpen: isOpen }),
+  setTokenModalOpen: (isOpen) =>
+    set((s) => ({
+      isTokenModalOpen: isOpen,
+      tokenModalInitialView: isOpen ? s.tokenModalInitialView : "gate",
+    })),
+  openTokenModal: (initialView = "gate") =>
+    set({
+      isTokenModalOpen: true,
+      tokenModalInitialView: initialView,
+    }),
+  triggerUnlockAnalysis: () =>
+    set((s) => ({ unlockAnalysisTrigger: s.unlockAnalysisTrigger + 1 })),
   setSettingsOpen: (isOpen) => set({ isSettingsOpen: isOpen }),
   setScreen: (screen) => set({ currentScreen: screen }),
 
@@ -322,6 +348,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   setIsAnalyzing: (v) => set({ isAnalyzing: v }),
   
   setVipExpiry: (expiry) => set({ vipExpiry: expiry }),
+  setWelcomeOfferClaimed: (welcomeOfferClaimed) => set({ welcomeOfferClaimed }),
+  setClaimedStreakMilestones: (claimedStreakMilestones) => set({ claimedStreakMilestones }),
+  setRewardToastMessage: (rewardToastMessage) => set({ rewardToastMessage }),
   setIsConnecting: (v) => set({ isConnecting: v }),
 
   setIsOnline: (v) => set({ isOnline: v }),

@@ -195,8 +195,8 @@ export default async function LocaleLayout({ children, params }: Props) {
                 ],
                 inLanguage: isTr ? "tr-TR" : "en-US",
                 description: isTr
-                  ? "VibeCheckr (thevibecheckr.com) — Ücretsiz yapay zeka vibe check testi, 0–100 aura skoru, fotoğraf roast, ikili çift/crush uyumu, WhatsApp/DM mesaj red flag analizi ve cevap üretici (Reply Guru). Kayıtsız tek tıkla Misafir Modu ile 5 ücretsiz jeton."
-                  : "VibeCheckr (thevibecheckr.com) — Free AI-powered selfie vibe check, 0–100 aura scoring, chat screenshot red flag analyzer, two-photo duo compatibility platform & photo roast app. Instant access with 1-click Guest Mode (5 free tokens, no registration required).",
+                  ? "VibeCheckr (thevibecheckr.com) — Ücretsiz yapay zeka vibe check testi, 0–100 aura skoru, fotoğraf roast, ikili çift/crush uyumu, WhatsApp/DM mesaj red flag analizi ve cevap üretici (Reply Guru). Kayıtsız tek tıkla Misafir Modu ile 4, Google ile 10 ücretsiz jeton."
+                  : "VibeCheckr (thevibecheckr.com) — Free AI-powered selfie vibe check, 0–100 aura scoring, chat screenshot red flag analyzer, two-photo duo compatibility platform & photo roast app. Instant access with 1-click Guest Mode (4 free tokens, or 10 tokens with Google Sign-In).",
                 applicationCategory: "EntertainmentApplication",
                 operatingSystem: "Web, Android, iOS",
                 browserRequirements: "Requires JavaScript",
@@ -214,8 +214,8 @@ export default async function LocaleLayout({ children, params }: Props) {
                   priceCurrency: "USD",
                   availability: "https://schema.org/InStock",
                   description: isTr
-                    ? "Kayıt gerektirmeyen 1-Tıkla Misafir Modu veya Google Girişi ile anında 5 ücretsiz hoş geldin jetonu."
-                    : "Free to start with 5 instant welcome tokens via 1-Click Guest Mode (no account required) or Google Sign-In.",
+                    ? "Kayıt gerektirmeyen 1-Tıkla Misafir Modu ile 4 veya Google Girişi ile anında 10 ücretsiz hoş geldin jetonu."
+                    : "Free to start with 4 instant welcome tokens via 1-Click Guest Mode or 10 tokens with Google Sign-In.",
                 },
                 creator: {
                   "@type": "Organization",
@@ -229,7 +229,7 @@ export default async function LocaleLayout({ children, params }: Props) {
                 },
                 featureList: isTr
                   ? [
-                      "Kayıtsız 1-Tıkla Misafir Modu (5 Ücretsiz Jeton)",
+                      "Kayıtsız 1-Tıkla Misafir Modu (4 Ücretsiz Jeton, Google ile 10 Jeton)",
                       "Yapay Zeka Selfie Vibe Check & 0-100 Aura Skoru",
                       "Yapay Zeka Fotoğraf Kişilik Analizi",
                       "Acımasız AI Fotoğraf Roast (Beni Göm)",
@@ -248,7 +248,7 @@ export default async function LocaleLayout({ children, params }: Props) {
                       "Mood Reset (Eksi Aura Sıfırlayıcı)",
                     ]
                   : [
-                      "Instant 1-Click Guest Mode (5 Free Tokens, No Registration Required)",
+                      "Instant 1-Click Guest Mode (4 Free Tokens, 10 with Google Sign-In)",
                       "AI Selfie Vibe Check & 0-100 Aura Score",
                       "AI Photo Personality Analysis",
                       "Savage AI Photo Roast",

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Flame, ChevronRight } from "lucide-react";
 import { useStreakStore } from "@/store/useStreakStore";
 import { VIBE_RANKS, getVibeRank } from "@/lib/streak-utils";
+import { STREAK_MILESTONE_REWARDS } from "@/lib/economy";
 import { hapticLight } from "@/lib/haptics";
 import { useT } from "@/hooks/useT";
 import { useAppStore } from "@/store/useAppStore";
@@ -11,6 +12,7 @@ import { useAppStore } from "@/store/useAppStore";
 export default function StreakInfoModal() {
   const t = useT();
   const locale = useAppStore((s) => s.locale);
+  const claimedStreakMilestones = useAppStore((s) => s.claimedStreakMilestones);
   const { isStreakInfoModalOpen, closeStreakInfoModal, streakCount } = useStreakStore();
 
   if (!isStreakInfoModalOpen) return null;
@@ -155,13 +157,27 @@ export default function StreakInfoModal() {
                     </div>
                     
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-0.5">
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
                         <p className={`font-bold truncate ${isCurrent ? "text-white" : "text-white/80"}`}>
                           {locale === "tr" ? (rank.nameTr || rank.name) : rank.name}
                         </p>
-                        <span className="text-xs font-mono font-medium text-white/50 bg-black/30 px-2 py-0.5 rounded-md">
-                          {rank.minDays}+
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {STREAK_MILESTONE_REWARDS[rank.minDays] && (
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                                claimedStreakMilestones.includes(rank.minDays)
+                                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                  : "bg-amber-400/15 text-amber-300 border-amber-400/30"
+                              }`}
+                            >
+                              {claimedStreakMilestones.includes(rank.minDays) ? "✓ " : ""}+
+                              {STREAK_MILESTONE_REWARDS[rank.minDays]} 🪙
+                            </span>
+                          )}
+                          <span className="text-xs font-mono font-medium text-white/50 bg-black/30 px-2 py-0.5 rounded-md">
+                            {rank.minDays}+
+                          </span>
+                        </div>
                       </div>
                       <p className="text-xs text-white/40 truncate">
                         {isCurrent ? t.streakInfoYouAreHere : isAchieved ? t.streakInfoUnlocked : t.streakInfoLocked}

@@ -15,6 +15,7 @@ import { WaveLogoIcon } from "@/components/ui/WaveLogoIcon";
 import { auth } from "@/lib/firebase";
 import { ZodiacIcon } from "@/components/ZodiacIcon";
 import { getApiUrl } from "@/lib/api";
+import { DUO_TOKEN_COST, buildShareUrl } from "@/lib/economy";
 import { useRouter } from "next/navigation";
 
 
@@ -26,7 +27,11 @@ export default function DuoResultCard() {
   const duoRelationType = useAppStore((s) => s.duoRelationType);
   const person1 = useAppStore((s) => s.duoPerson1);
   const person2 = useAppStore((s) => s.duoPerson2);
-  const setTokenModalOpen = useAppStore((s) => s.setTokenModalOpen);
+  const tokenBalance = useAppStore((s) => s.tokenBalance);
+  const vipExpiry = useAppStore((s) => s.vipExpiry);
+  const openTokenModal = useAppStore((s) => s.openTokenModal);
+  const triggerUnlockAnalysis = useAppStore((s) => s.triggerUnlockAnalysis);
+  const userId = useAppStore((s) => s.userId);
   const locale = useAppStore((s) => s.locale);
   const [isExporting, setIsExporting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -128,7 +133,9 @@ export default function DuoResultCard() {
           shareStartTimeRef.current = Date.now();
           await navigator.share({
             title: t.resultShareTitle.replace("{name}", duoResult.title),
-            text: t.resultDuoShareText.replace("{score}", battleScoreLabel),
+            text: t.resultDuoShareText
+              .replace("{score}", battleScoreLabel)
+              .replace(/thevibecheckr\.com/g, buildShareUrl(userId)),
             files: [file],
           });
         } catch (e: any) {
@@ -154,7 +161,7 @@ export default function DuoResultCard() {
     } finally {
       setIsExporting(false);
     }
-  }, [duoResult, isExporting, downloadBlob]);
+  }, [duoResult, isExporting, downloadBlob, userId]);
 
   if (!duoResult) return null;
 
@@ -168,6 +175,20 @@ export default function DuoResultCard() {
   const handleReset = () => {
     hapticLight();
     tryAgain();
+  };
+
+  const handleUnlockClick = () => {
+    hapticMedium();
+    const isVip = vipExpiry ? new Date(vipExpiry) > new Date() : false;
+    if (isVip || tokenBalance >= DUO_TOKEN_COST) {
+      if (person1.zodiac && person2.zodiac) {
+        triggerUnlockAnalysis();
+      } else {
+        tryAgain();
+      }
+      return;
+    }
+    openTokenModal("gate");
   };
 
   const renderTextWithBlurs = (text: string) => {
@@ -189,7 +210,7 @@ export default function DuoResultCard() {
         return (
           <span
             key={index}
-            onClick={() => setTokenModalOpen(true)}
+            onClick={handleUnlockClick}
             className="blur-[6px] select-none cursor-pointer opacity-70 transition-opacity hover:opacity-100"
             style={{ textShadow: "0 0 10px rgba(255,255,255,0.5)" }}
           >
@@ -327,7 +348,7 @@ export default function DuoResultCard() {
             <div className="mb-5 grid grid-cols-2 gap-3 w-full">
               {/* Person 1 Score Box */}
               <div
-                onClick={isBattleLocked ? () => setTokenModalOpen(true) : undefined}
+                onClick={isBattleLocked ? handleUnlockClick : undefined}
                 className={`rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden ${isBattleLocked ? "cursor-pointer" : ""}`}
                 style={{
                   backgroundColor: !isBattleLocked && isP1Winner ? "rgba(34,197,94,0.09)" : "rgba(239,68,68,0.06)",
@@ -375,7 +396,7 @@ export default function DuoResultCard() {
 
               {/* Person 2 Score Box */}
               <div
-                onClick={isBattleLocked ? () => setTokenModalOpen(true) : undefined}
+                onClick={isBattleLocked ? handleUnlockClick : undefined}
                 className={`rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden ${isBattleLocked ? "cursor-pointer" : ""}`}
                 style={{
                   backgroundColor: !isBattleLocked && !isP1Winner ? "rgba(34,197,94,0.09)" : "rgba(239,68,68,0.06)",
@@ -498,7 +519,7 @@ export default function DuoResultCard() {
         <m.div variants={resultItemVariants} className="mt-5 flex flex-col gap-3">
           {duoResult.isUnlocked === false && (
             <m.button
-              onClick={() => setTokenModalOpen(true)}
+              onClick={handleUnlockClick}
               whileTap={{ scale: 0.98 }}
               whileHover={{ y: -2 }}
               className="group relative w-full flex items-center justify-center gap-2.5 rounded-2xl px-8 py-[18px] cursor-pointer transition-all duration-500 active:scale-95 overflow-hidden"

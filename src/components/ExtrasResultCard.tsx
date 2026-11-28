@@ -12,6 +12,7 @@ import Image from "next/image";
 import { WaveLogoIcon } from "@/components/ui/WaveLogoIcon";
 import { auth } from "@/lib/firebase";
 import { getApiUrl } from "@/lib/api";
+import { buildShareUrl } from "@/lib/economy";
 
 const getThemeLabel = (type: ExtrasType, t: any) => {
   switch (type) {
@@ -37,6 +38,7 @@ export default function ExtrasResultCard() {
   const resetWizard = useAppStore((s) => s.resetWizard);
   const extrasResult = useAppStore((s) => s.extrasResult);
   const extrasType = useAppStore((s) => s.extrasType);
+  const userId = useAppStore((s) => s.userId);
 
   const [isExporting, setIsExporting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -166,7 +168,7 @@ export default function ExtrasResultCard() {
 
           await navigator.share({
             title: shareTitle,
-            text: shareText,
+            text: shareText.replace(/thevibecheckr\.com/g, buildShareUrl(userId)),
             files: [file],
           });
         } catch (shareErr: any) {
@@ -195,7 +197,7 @@ export default function ExtrasResultCard() {
     } finally {
       setIsExporting(false);
     }
-  }, [extrasResult, extrasType, isExporting, downloadBlob]);
+  }, [extrasResult, extrasType, isExporting, downloadBlob, userId]);
 
   if (!extrasResult || !extrasType) return null;
 

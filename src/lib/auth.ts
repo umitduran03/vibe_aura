@@ -20,8 +20,12 @@ import {
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, updateDoc, increment, arrayUnion, deleteDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { getApiUrl } from "./api";
-
-const INITIAL_TOKEN_BALANCE = 5;
+import {
+  GUEST_INITIAL_TOKENS,
+  AUTH_INITIAL_TOKENS,
+  readPendingReferral,
+  clearPendingReferral,
+} from "./economy";
 
 // ─── Misafir (Guest) Hesap Sabitleri ───
 // Redirect ile hesap bağlama sonrası ödülün tamamlanması için kullanılan bayrak
@@ -143,7 +147,64 @@ export async function finalizeGuestLink(): Promise<number> {
     return 0;
   }
   const data = await res.json().catch(() => ({}));
+  await claimPendingReferral().catch(() => 0);
   return typeof data.awarded === "number" ? data.awarded : 0;
+}
+
+/**
+ * URL üzerinden gelen bekleyen arkadaş davetini (?ref=uid) sunucuda doğrular.
+ * Sadece Google/Apple ile giriş yapmış (misafir olmayan) hesaplar için ödül verir.
+ */
+export async function claimPendingReferral(): Promise<number> {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return 0;
+
+  const pendingRef = readPendingReferral();
+  if (!pendingRef) return 0;
+
+  if (pendingRef === user.uid) {
+    clearPendingReferral();
+    return 0;
+  }
+
+  try {
+    const idToken = await user.getIdToken();
+    const res = await fetch(getApiUrl("/api/referral/claim"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ referrerUid: pendingRef }),
+    });
+
+    if (!res.ok) return 0;
+    const data = await res.json().catch(() => ({}));
+
+    if (data?.status === "rewarded" && typeof data.awarded === "number" && data.awarded > 0) {
+      clearPendingReferral();
+      import("@/store/useAppStore")
+        .then(({ useAppStore }) => {
+          useAppStore.getState().setRewardToastMessage(`referral:${data.awarded}`);
+        })
+        .catch(() => {});
+      return data.awarded;
+    }
+
+    if (
+      data?.status === "already_claimed" ||
+      data?.status === "invalid_referrer" ||
+      data?.status === "not_new_user" ||
+      data?.status === "not_eligible"
+    ) {
+      clearPendingReferral();
+    }
+
+    return 0;
+  } catch (err) {
+    console.warn("[claimPendingReferral] Failed (non-blocking):", err);
+    return 0;
+  }
 }
 
 /**
@@ -282,9 +343,8 @@ async function _executeAccountDeletion(user: User): Promise<void> {
   try {
     const userRef = doc(db, "users", user.uid);
     const userSnap = await getDoc(userRef);
-    const remainingBalance = userSnap.exists()
-      ? (userSnap.data().token_balance ?? 0)
-      : 0;
+    const userData = userSnap.exists() ? userSnap.data() : null;
+    const remainingBalance = userData ? (userData.token_balance ?? 0) : 0;
 
     if (user.email) {
       const emailKey = user.email.replace(/\./g, "_dot_").replace(/@/g, "_at_");
@@ -292,6 +352,10 @@ async function _executeAccountDeletion(user: User): Promise<void> {
       await setDoc(deletedRef, {
         email: user.email,
         token_balance: remainingBalance,
+        welcomeOfferClaimed: !!userData?.welcomeOfferClaimed,
+        claimedStreakMilestones: Array.isArray(userData?.claimedStreakMilestones)
+          ? userData.claimedStreakMilestones
+          : [],
         deletedAt: serverTimestamp(),
       });
     }
@@ -358,7 +422,7 @@ export async function logOut(): Promise<void> {
 
 /**
  * Kullanıcı dökümanını kontrol eder ve profil verilerini günceller.
- * - Yoksa: users/{uid} oluşturur, profil bilgilerini yazar ve 5 jeton verir.
+ * - Yoksa: users/{uid} oluşturur, profil bilgilerini yazar (Misafir: 4, Google/Apple: 10 jeton).
  * - Varsa: profil bilgilerini günceller ve mevcut token_balance'ı döner.
  */
 export async function ensureUserDoc(user: User): Promise<number> {
@@ -385,7 +449,7 @@ export async function ensureUserDoc(user: User): Promise<number> {
         },
         { merge: true }
       );
-      return data.token_balance ?? INITIAL_TOKEN_BALANCE;
+      return data.token_balance ?? GUEST_INITIAL_TOKENS;
     }
 
     const guestName = user.displayName || generateGuestName();
@@ -395,20 +459,26 @@ export async function ensureUserDoc(user: User): Promise<number> {
       // non-blocking
     }
 
-    await setDoc(userRef, {
+    const pendingRef = readPendingReferral();
+    const guestDoc: Record<string, any> = {
       displayName: guestName,
       email: null,
       photoURL: null,
       isGuest: true,
-      token_balance: INITIAL_TOKEN_BALANCE,
+      token_balance: GUEST_INITIAL_TOKENS,
       streakCount: 0,
       lastAnalysisDate: null,
       lostStreakCount: 0,
       lastLoginAt: serverTimestamp(),
       createdAt: serverTimestamp(),
-    });
+    };
+    if (pendingRef && pendingRef !== user.uid) {
+      guestDoc.referredByPending = pendingRef;
+    }
 
-    return INITIAL_TOKEN_BALANCE;
+    await setDoc(userRef, guestDoc);
+
+    return GUEST_INITIAL_TOKENS;
   }
 
   // ─── Kalıcı (Google / Apple) Kullanıcı Akışı ───
@@ -428,12 +498,15 @@ export async function ensureUserDoc(user: User): Promise<number> {
     // Mevcut kullanıcı (veya misafirden Google'a bağlanan kullanıcı), profil bilgilerini güncelle
     await setDoc(userRef, profileData, { merge: true });
     const data = snap.data();
-    return data.token_balance ?? INITIAL_TOKEN_BALANCE;
+    return data.token_balance ?? AUTH_INITIAL_TOKENS;
   }
 
   // Yeni kullanıcı — daha önce hesap açıp silmiş mi kontrol et.
   // Silmişse kalan token bakiyesiyle başlatılır (token farming önlemi).
-  let startingBalance = INITIAL_TOKEN_BALANCE;
+  let startingBalance = AUTH_INITIAL_TOKENS;
+  let wasPreviouslyDeleted = false;
+  let restoredWelcomeOffer = false;
+  let restoredMilestones: number[] = [];
   if (profileData.email) {
     try {
       const emailKey = profileData.email.replace(/\./g, "_dot_").replace(/@/g, "_at_");
@@ -441,7 +514,13 @@ export async function ensureUserDoc(user: User): Promise<number> {
       const deletedSnap = await getDoc(deletedRef);
 
       if (deletedSnap.exists()) {
-        startingBalance = deletedSnap.data().token_balance ?? 0;
+        const deletedData = deletedSnap.data();
+        startingBalance = deletedData.token_balance ?? 0;
+        wasPreviouslyDeleted = true;
+        restoredWelcomeOffer = !!deletedData.welcomeOfferClaimed;
+        restoredMilestones = Array.isArray(deletedData.claimedStreakMilestones)
+          ? deletedData.claimedStreakMilestones
+          : [];
         // Kullanıldı, temizle
         await deleteDoc(deletedRef);
       }
@@ -450,14 +529,31 @@ export async function ensureUserDoc(user: User): Promise<number> {
     }
   }
 
-  await setDoc(userRef, {
+  const pendingRef = readPendingReferral();
+  const newUserDoc: Record<string, any> = {
     ...profileData,
     token_balance: startingBalance,
+    linkRewardClaimed: true,
     streakCount: 0,
     lastAnalysisDate: null,
     lostStreakCount: 0,
     createdAt: serverTimestamp(),
-  });
+  };
+
+  if (wasPreviouslyDeleted) {
+    newUserDoc.wasPreviouslyDeleted = true;
+  }
+  if (restoredWelcomeOffer) {
+    newUserDoc.welcomeOfferClaimed = true;
+  }
+  if (restoredMilestones.length > 0) {
+    newUserDoc.claimedStreakMilestones = restoredMilestones;
+  }
+  if (!wasPreviouslyDeleted && pendingRef && pendingRef !== user.uid) {
+    newUserDoc.referredByPending = pendingRef;
+  }
+
+  await setDoc(userRef, newUserDoc);
 
   return startingBalance;
 }
@@ -480,6 +576,8 @@ export function listenUserData(
     streakCount?: number;
     lastAnalysisDate?: string | null;
     lostStreakCount?: number;
+    welcomeOfferClaimed: boolean;
+    claimedStreakMilestones: number[];
   }) => void
 ): () => void {
   const userRef = doc(db, "users", uid);
@@ -511,6 +609,8 @@ export function listenUserData(
         streakCount: data.streakCount ?? 0,
         lastAnalysisDate: data.lastAnalysisDate || null,
         lostStreakCount: data.lostStreakCount ?? 0,
+        welcomeOfferClaimed: !!data.welcomeOfferClaimed,
+        claimedStreakMilestones: Array.isArray(data.claimedStreakMilestones) ? data.claimedStreakMilestones : [],
       });
     }
   }, (error) => {

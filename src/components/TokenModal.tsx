@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Tv, Loader2, Check, Sparkles, Zap, Crown } from "lucide-react";
+import { X, Tv, Loader2, Check, Sparkles, Zap, Crown, Gift, Flame } from "lucide-react";
 import { hapticLight, hapticMedium } from "@/lib/haptics";
 import { useAppStore } from "@/store/useAppStore";
 import { Purchases } from "@revenuecat/purchases-capacitor";
@@ -10,46 +10,86 @@ import { AdMob } from "@capacitor-community/admob";
 import { auth } from "@/lib/firebase";
 import { useT } from "@/hooks/useT";
 import { getApiUrl } from "@/lib/api";
+import { linkGuestAccount, type LinkProvider } from "@/lib/auth";
+import { TOKEN_PACKAGE_AMOUNTS, VIP_PACKAGE_DAYS, buildShareUrl } from "@/lib/economy";
 
 interface TokenModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const getTokensConfig = (isTr: boolean) => ({
-  TOKEN_PACKAGES: [
+const getTokensConfig = (
+  isTr: boolean,
+  welcomeOfferClaimed: boolean,
+  t: ReturnType<typeof useT>
+) => {
+  const tokenPackages = [
+    ...(!welcomeOfferClaimed
+      ? [
+          {
+            id: "token_welcome",
+            name: isTr ? "Hoş Geldin Kriz Paketi" : "Welcome Crisis Pack",
+            tokens: TOKEN_PACKAGE_AMOUNTS.token_welcome,
+            price: "$0.99",
+            icon: <Gift className="h-5 w-5" />,
+            color: "#f59e0b",
+            glowColor: "rgba(245,158,11,0.22)",
+            popular: false,
+            badge: t.tokenModalWelcomeBadge,
+            badgeColor: "#ec4899",
+          },
+        ]
+      : []),
     {
       id: "token_rookie",
       name: isTr ? "Çaylak Dedikodusu" : "Rookie Gossip",
-      tokens: 10,
+      tokens: TOKEN_PACKAGE_AMOUNTS.token_rookie,
       price: "$0.99",
       icon: <Sparkles className="h-5 w-5" />,
       color: "#8b5cf6",
       glowColor: "rgba(139,92,246,0.15)",
       popular: false,
+      badge: null as string | null,
+      badgeColor: null as string | null,
     },
     {
       id: "token_chaos",
       name: isTr ? "Kaos Getiren" : "Chaos Bringer",
-      tokens: 50,
+      tokens: TOKEN_PACKAGE_AMOUNTS.token_chaos,
       price: "$2.99",
       icon: <Zap className="h-5 w-5" />,
       color: "#ec4899",
       glowColor: "rgba(236,72,153,0.20)",
       popular: true,
+      badge: null as string | null,
+      badgeColor: null as string | null,
     },
     {
       id: "token_master",
       name: isTr ? "Vibe Ustası" : "Vibe Master",
-      tokens: 150,
+      tokens: TOKEN_PACKAGE_AMOUNTS.token_master,
       price: "$7.99",
       icon: <Crown className="h-5 w-5" />,
       color: "#f59e0b",
       glowColor: "rgba(245,158,11,0.15)",
       popular: false,
+      badge: null as string | null,
+      badgeColor: null as string | null,
     },
-  ],
-  VIP_PACKAGES: [
+  ];
+
+  const vipPackages = [
+    {
+      id: "vip_24h",
+      name: isTr ? "Dedikodu Pass (24 Saat)" : "24h Gossip Pass",
+      desc: isTr ? "✦ 24 Saat Sınırsız (Tek Çekim)" : "✦ 24h Unlimited (One-time)",
+      price: "$1.99",
+      icon: <Flame className="h-5 w-5" />,
+      color: "#ec4899",
+      glowColor: "rgba(236,72,153,0.22)",
+      badge: t.tokenModalNoSubBadge,
+      badgeColor: "#ec4899",
+    },
     {
       id: "aura_vip",
       name: isTr ? "Vibe VIP" : "Vibe VIP",
@@ -69,7 +109,7 @@ const getTokensConfig = (isTr: boolean) => ({
       icon: <Zap className="h-5 w-5" />,
       color: "#10b981",
       glowColor: "rgba(16,185,129,0.25)",
-      badge: isTr ? "%50 İNDİRİM" : "50% OFF", 
+      badge: isTr ? "%50 İNDİRİM" : "50% OFF",
       badgeColor: "#10b981",
     },
     {
@@ -83,29 +123,77 @@ const getTokensConfig = (isTr: boolean) => ({
       badge: null,
       badgeColor: null,
     },
-  ]
-});
+  ];
 
-type ModalView = "gate" | "store" | "loading" | "success" | "mobile-funnel";
+  return { TOKEN_PACKAGES: tokenPackages, VIP_PACKAGES: vipPackages };
+};
+
+type ModalView = "gate" | "store" | "loading" | "success";
 
 export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
   const t = useT();
-  const [view, setView] = useState<ModalView>("gate");
+  const tokenModalInitialView = useAppStore((s) => s.tokenModalInitialView);
+  const tokenBalance = useAppStore((s) => s.tokenBalance);
+  const [view, setView] = useState<ModalView>(tokenModalInitialView);
   const [toast, setToast] = useState<{ show: boolean; msg: string }>({ show: false, msg: "" });
+  const [isNativePlatform, setIsNativePlatform] = useState(false);
+  const [isNativeIOS, setIsNativeIOS] = useState(false);
+  const [isLinking, setIsLinking] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setView(tokenModalInitialView);
+    }
+  }, [isOpen, tokenModalInitialView]);
+
+  const preserveActiveFeatureForRedirect = () => {
+    try {
+      const s = useAppStore.getState();
+      if (s.isExtrasModalOpen && s.extrasType) {
+        localStorage.setItem(
+          "vibecheckr_pending_feature",
+          JSON.stringify({ feature: s.extrasType, ts: Date.now() })
+        );
+      } else if (s.analysisMode === "duo") {
+        const duoFeatureMap: Record<string, string> = {
+          flirt: "duo-compatibility",
+          battle: "aura-battle",
+          platonic: "crush-calculator",
+          bff: "bff-vibe-check",
+          ex: "ex-compatibility",
+        };
+        const mapped = duoFeatureMap[s.duoRelationType];
+        if (mapped) {
+          localStorage.setItem(
+            "vibecheckr_pending_feature",
+            JSON.stringify({ feature: mapped, ts: Date.now() })
+          );
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const triggerToast = (msg: string) => {
     setToast({ show: true, msg });
-    setTimeout(() => setToast({ show: false, msg: "" }), 3000);
+    setTimeout(() => setToast({ show: false, msg: "" }), 3500);
   };
+
   const locale = useAppStore((s) => s.locale);
   const isTr = locale === "tr";
-  const { TOKEN_PACKAGES, VIP_PACKAGES } = getTokensConfig(isTr);
+  const welcomeOfferClaimed = useAppStore((s) => s.welcomeOfferClaimed);
+  const isGuest = useAppStore((s) => s.isGuest);
+  const userId = useAppStore((s) => s.userId);
+
+  const { TOKEN_PACKAGES: storeTokenPackages, VIP_PACKAGES: storeVipPackages } = getTokensConfig(
+    isTr,
+    welcomeOfferClaimed,
+    t
+  );
 
   const [purchasedTokens, setPurchasedTokens] = useState<number | string>(0);
-  const [storeTokenPackages, setStoreTokenPackages] = useState<any[]>(TOKEN_PACKAGES as any);
-  const [storeVipPackages, setStoreVipPackages] = useState<any[]>(VIP_PACKAGES as any);
   const [isRestoring, setIsRestoring] = useState(false);
-  const userId = useAppStore((s) => s.userId);
 
   useEffect(() => {
     const initMonetization = async () => {
@@ -118,6 +206,9 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
       } catch {
         isNative = false;
       }
+
+      setIsNativePlatform(isNative);
+      setIsNativeIOS(isNative && platform === "ios");
 
       if (!isNative) return; // Web'de boşuna initialize etme
 
@@ -139,11 +230,11 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
         // Initialize AdMob safely
         await AdMob.initialize({
           testingDevices: [],
-          initializeForTesting: process.env.NODE_ENV !== "production"
+          initializeForTesting: process.env.NODE_ENV !== "production",
         });
 
         // Initialize RevenueCat depending on platform
-        let rcKey = platform === "ios" ? process.env.NEXT_PUBLIC_RC_IOS_KEY : process.env.NEXT_PUBLIC_RC_ANDROID_KEY;
+        const rcKey = platform === "ios" ? process.env.NEXT_PUBLIC_RC_IOS_KEY : process.env.NEXT_PUBLIC_RC_ANDROID_KEY;
         if (rcKey) {
           await Purchases.configure({ apiKey: rcKey });
           if (userId) {
@@ -151,7 +242,6 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
           }
           const offerings = await Purchases.getOfferings();
           if (offerings.current && offerings.current.availablePackages.length > 0) {
-            // Packages are loaded successfully
             console.log("RevenueCat Offerings loaded:", offerings.current);
           }
         }
@@ -166,76 +256,112 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
   const handleClose = () => {
     hapticLight();
     onClose();
-    // Reset after exit animation
     setTimeout(() => setView("gate"), 400);
   };
 
   const handleWatchAd = async () => {
     hapticLight();
-    
-    // ─── Platform Detection ───
-    let isNative = false;
-    let platform = "web";
+    if (!isNativePlatform) return;
+
     try {
       const { Capacitor } = await import("@capacitor/core");
-      isNative = Capacitor.isNativePlatform();
-      platform = Capacitor.getPlatform();
-    } catch {
-      isNative = false;
-    }
-
-    if (!isNative) {
-      // Web platform: Show Mobile Redirect Funnel instead of attempting AdMob
-      setView("mobile-funnel");
-      return;
-    }
-
-    try {
-      // Determine correct Ad Unit ID
-      const adUnitId = platform === "ios" 
-        ? process.env.NEXT_PUBLIC_ADMOB_IOS_AD_UNIT 
-        : process.env.NEXT_PUBLIC_ADMOB_ANDROID_AD_UNIT;
+      const platform = Capacitor.getPlatform();
+      const adUnitId =
+        platform === "ios"
+          ? process.env.NEXT_PUBLIC_ADMOB_IOS_AD_UNIT
+          : process.env.NEXT_PUBLIC_ADMOB_ANDROID_AD_UNIT;
 
       // AdMob Reward Video Akışı (Native Only)
       await AdMob.prepareRewardVideoAd({ adId: adUnitId || "test" });
       await AdMob.showRewardVideoAd();
-      
-      // İzleme başarılıysa API'ye istek at
+
       if (userId) {
         const idToken = await auth.currentUser?.getIdToken();
-        await fetch(getApiUrl("/api/reward-token"), {
+        const res = await fetch(getApiUrl("/api/reward-token"), {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
-          body: JSON.stringify({ amount: 1, source: "admob" })
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({ amount: 1, source: "admob" }),
         });
-
+        const data = await res.json().catch(() => ({}));
+        if (typeof data?.balance === "number") {
+          useAppStore.getState().setTokenBalance(data.balance);
+        }
       }
 
       triggerToast(t.toastAdLoading);
     } catch (e) {
       console.warn("AdMob Reward failed/skipped:", e);
-      // Fallback behavior for native if ad fails
       triggerToast(t.toastAdLoading);
     }
   };
 
-  const handleComingSoon = () => {
+  const handleInviteFriend = async () => {
+    hapticLight();
+    const shareUrl = buildShareUrl(userId);
+    const shareText = isTr
+      ? `VibeCheckr'da yapay zeka auramı okudu 👀 Bu linkten Google ile giriş yap, ikimize de +5 Jeton gelsin: ${shareUrl}`
+      : `AI just read my aura on VibeCheckr 👀 Sign in with Google from my link & we both get +5 Tokens: ${shareUrl}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "VibeCheckr.",
+          text: shareText,
+          url: shareUrl,
+        });
+        triggerToast(t.inviteCopiedToast);
+        return;
+      }
+    } catch (err: any) {
+      if (err?.name === "AbortError") return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      triggerToast(t.inviteCopiedToast);
+    } catch {
+      triggerToast(shareUrl);
+    }
+  };
+
+  const handleLinkAccount = async (provider: LinkProvider) => {
+    if (isLinking) return;
     hapticMedium();
-    triggerToast(t.toastAppSoon);
+    setIsLinking(true);
+    preserveActiveFeatureForRedirect();
+    try {
+      const result = await linkGuestAccount(provider);
+      if (result.status === "linked") {
+        useAppStore.getState().setIsGuest(false);
+        if (auth.currentUser?.displayName) {
+          useAppStore.getState().setDisplayName(auth.currentUser.displayName);
+        }
+        if (auth.currentUser?.photoURL) {
+          useAppStore.getState().setProfilePhotoUrl(auth.currentUser.photoURL);
+        }
+        triggerToast(result.awarded > 0 ? t.settingsLinkRewardSuccess : t.settingsLinkSuccessNoBonus);
+      } else if (result.status === "switched") {
+        useAppStore.getState().setIsGuest(false);
+        if (auth.currentUser?.displayName) {
+          useAppStore.getState().setDisplayName(auth.currentUser.displayName);
+        }
+        if (auth.currentUser?.photoURL) {
+          useAppStore.getState().setProfilePhotoUrl(auth.currentUser.photoURL);
+        }
+        triggerToast(t.settingsLinkSwitchedNotice);
+      }
+    } catch (err: any) {
+      console.error("[TokenModal] Guest link failed:", err);
+      triggerToast(t.onboardingGenericError);
+    } finally {
+      setIsLinking(false);
+    }
   };
 
   const handleRestorePurchases = async () => {
     hapticLight();
 
-    let isNative = false;
-    try {
-      const { Capacitor } = await import("@capacitor/core");
-      isNative = Capacitor.isNativePlatform();
-    } catch {
-      isNative = false;
-    }
-
-    if (!isNative) {
+    if (!isNativePlatform) {
       triggerToast(t.tokenModalRestoreError);
       return;
     }
@@ -263,7 +389,6 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
     setView("loading");
 
     try {
-      // ─── Platform Detection: Web → Mobile Funnel, Native → RevenueCat ───
       let isNative = false;
       try {
         const { Capacitor } = await import("@capacitor/core");
@@ -275,23 +400,36 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
       if (isNative && pkg.rcPackage) {
         // ─── Native: RevenueCat Flow ────────────────────────────────
         await Purchases.purchasePackage(pkg.rcPackage);
-        
-        // After successful native purchase, credit via authenticated API
+
         const idToken = await auth.currentUser?.getIdToken();
         if (userId && pkg.tokens) {
-          await fetch(getApiUrl("/api/reward-token"), {
+          const res = await fetch(getApiUrl("/api/reward-token"), {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
-            body: JSON.stringify({ amount: pkg.tokens, source: "revenuecat" })
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+            body: JSON.stringify({ amount: pkg.tokens, source: "revenuecat", packageId: pkg.id }),
           });
-          useAppStore.getState().setTokenBalance(useAppStore.getState().tokenBalance + pkg.tokens);
-        } else if (userId && (pkg.id === "aura_vip" || pkg.id === "mcs_monthly" || pkg.id === "god_mode_lifetime")) {
+          const resData = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(resData?.error || "Failed to credit tokens");
+          }
+          if (typeof resData?.balance === "number") {
+            useAppStore.getState().setTokenBalance(resData.balance);
+          } else {
+            useAppStore.getState().setTokenBalance(useAppStore.getState().tokenBalance + pkg.tokens);
+          }
+          if (pkg.id === "token_welcome") {
+            useAppStore.getState().setWelcomeOfferClaimed(true);
+          }
+        } else if (userId && VIP_PACKAGE_DAYS[pkg.id]) {
           const res = await fetch(getApiUrl("/api/purchase-vip"), {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
-            body: JSON.stringify({ vipPackageId: pkg.id })
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+            body: JSON.stringify({ vipPackageId: pkg.id }),
           });
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data?.error || "Failed to activate VIP");
+          }
           if (data.vipExpiry) {
             useAppStore.getState().setVipExpiry(data.vipExpiry);
           }
@@ -305,38 +443,108 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
           return;
         }
 
+        preserveActiveFeatureForRedirect();
         const res = await fetch(getApiUrl("/api/polar/checkout"), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${idToken}`,
+            Authorization: `Bearer ${idToken}`,
           },
-          body: JSON.stringify({ packageId: pkg.id }),
+          body: JSON.stringify({ packageId: pkg.id, locale }),
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
-        if (data.checkoutUrl) {
-          // Pürüzsüz geçiş — Polar ödeme sayfasına yönlendir
+        if (res.ok && data.checkoutUrl) {
           window.location.href = data.checkoutUrl;
-          return; // Sayfa yönleniyor, view değiştirme
+          return;
         } else {
-          throw new Error(data.error || "Checkout creation failed");
+          triggerToast(data?.error || t.tokenModalCheckoutError);
+          setView("store");
+          return;
         }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("[Purchase] Error:", err);
+      triggerToast(err?.message || t.tokenModalCheckoutError);
       setView("store");
       return;
     }
 
     setView("success");
 
-    // 2 sn sonra otomatik kapat
     setTimeout(() => {
       onClose();
       setTimeout(() => setView("gate"), 400);
     }, 2000);
+  };
+
+  const renderGuestLinkCard = (compact: boolean) => {
+    if (!isGuest) return null;
+    return (
+      <div
+        className={`${compact ? "mb-4 p-3.5" : "mt-3 p-4"} rounded-2xl text-left border`}
+        style={{
+          background: "linear-gradient(135deg, rgba(139,92,246,0.18) 0%, rgba(236,72,153,0.14) 100%)",
+          borderColor: "rgba(236,72,153,0.35)",
+        }}
+      >
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <div>
+            <p className="text-[13px] font-bold text-white flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-pink-400 shrink-0" />
+              {t.settingsLinkGoogleTitle}
+            </p>
+            <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
+              {t.settingsLinkGoogleSub}
+            </p>
+          </div>
+          <span className="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40">
+            {t.settingsLinkGoogleBadge}
+          </span>
+        </div>
+
+        <button
+          onClick={() => handleLinkAccount("google")}
+          disabled={isLinking}
+          className="w-full mt-1.5 py-2.5 px-3 rounded-xl text-[12px] font-bold text-white flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60"
+          style={{
+            background: "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)",
+            boxShadow: "0 0 16px rgba(139,92,246,0.35)",
+          }}
+        >
+          {isLinking ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t.onboardingConnecting}
+            </>
+          ) : (
+            <>
+              <svg className="h-4 w-4 bg-white rounded-full p-[1.5px] shrink-0" viewBox="0 0 24 24">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+              </svg>
+              {t.settingsLinkGoogleBtn}
+            </>
+          )}
+        </button>
+
+        {isNativeIOS && (
+          <button
+            onClick={() => handleLinkAccount("apple")}
+            disabled={isLinking}
+            className="w-full mt-2 py-2.5 px-3 rounded-xl text-[12px] font-bold text-white flex items-center justify-center gap-2 cursor-pointer bg-white/10 border border-white/15 active:scale-95 disabled:opacity-60"
+          >
+            <svg className="h-4 w-4 fill-white shrink-0" viewBox="0 0 24 24">
+              <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.1 2.48-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91 1.65.17 2.47.81 3.01 1.59-4.32 1.51-3.61 7.33.68 9.07zM13 3.5c.73-.89 1.22-2.13 1.08-3.38-1.08.04-2.39.71-3.16 1.61-.69.79-1.3 2.05-1.14 3.26 1.2.1 2.43-.59 3.22-1.5z"/>
+            </svg>
+            {t.settingsLinkAppleBtn}
+          </button>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -345,7 +553,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
         <>
           {/* Backdrop */}
           <motion.div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -354,7 +562,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
 
           {/* Modal Container */}
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center px-5"
+            className="fixed inset-0 z-[110] flex items-center justify-center px-5"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -372,15 +580,25 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
             >
               {/* ── Top Bar ── */}
               <div className="flex items-center justify-between px-6 pt-5 pb-0">
-                {/* İzle Kazan pill */}
-                <motion.button
-                  onClick={handleWatchAd}
-                  whileTap={{ scale: 0.9 }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-text-secondary hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-                >
-                  <Tv className="h-3.5 w-3.5" />
-                  {t.tokenModalWatchToEarn}
-                </motion.button>
+                {isNativePlatform ? (
+                  <motion.button
+                    onClick={handleWatchAd}
+                    whileTap={{ scale: 0.9 }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-text-secondary hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                  >
+                    <Tv className="h-3.5 w-3.5" />
+                    {t.tokenModalWatchToEarn}
+                  </motion.button>
+                ) : (
+                  <motion.button
+                    onClick={handleInviteFriend}
+                    whileTap={{ scale: 0.9 }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/30 text-[11px] font-semibold text-amber-200 hover:text-white hover:bg-amber-400/20 transition-all cursor-pointer"
+                  >
+                    <Gift className="h-3.5 w-3.5 text-amber-300" />
+                    {t.inviteBtn}
+                  </motion.button>
+                )}
 
                 {/* Close */}
                 <motion.button
@@ -417,9 +635,14 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                       </motion.div>
 
                       <h2 className="text-[22px] font-bold text-foreground mb-2 tracking-tight">
-                        {t.tokenModalOut}
+                        {tokenBalance === 0 ? t.tokenModalOut : t.tokenModalNeedMore}
                       </h2>
-                      <p className="text-[14px] leading-relaxed text-text-secondary mb-7">
+                      {tokenBalance > 0 && (
+                        <div className="inline-flex items-center px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-purple-200/90 mb-2">
+                          {t.tokenModalBalanceHint.replace("{balance}", String(tokenBalance))}
+                        </div>
+                      )}
+                      <p className="text-[14px] leading-relaxed text-text-secondary mb-6">
                         {t.tokenModalRefillDesc}
                       </p>
 
@@ -436,6 +659,19 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                         <Sparkles className="h-5 w-5" />
                         {t.tokenModalGetTokens}
                       </motion.button>
+
+                      {isGuest ? (
+                        renderGuestLinkCard(false)
+                      ) : (
+                        <motion.button
+                          whileTap={{ scale: 0.97 }}
+                          onClick={handleInviteFriend}
+                          className="mt-3 w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-[13px] font-semibold text-amber-200 bg-amber-400/10 border border-amber-400/25 hover:bg-amber-400/15 transition-colors cursor-pointer"
+                        >
+                          <Gift className="h-4 w-4 text-amber-300" />
+                          {t.inviteTitle}
+                        </motion.button>
+                      )}
                     </motion.div>
                   )}
 
@@ -455,72 +691,79 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                         {t.tokenModalChooseDesc}
                       </p>
 
+                      {renderGuestLinkCard(true)}
+
                       <div className="flex flex-col gap-2.5">
-                        {storeTokenPackages.map((pkg) => (
-                          <motion.button
-                            key={pkg.id}
-                            whileTap={{ scale: 0.97 }}
-                            whileHover={{ scale: 1.01 }}
-                            onClick={() => handlePurchase(pkg)}
-                            className="relative w-full flex items-center gap-3 p-3 rounded-[14px] border transition-all duration-300 cursor-pointer text-left group"
-                            style={{
-                              background: pkg.popular
-                                ? `linear-gradient(135deg, ${pkg.glowColor}, rgba(15,15,22,0.6))`
-                                : "rgba(255,255,255,0.03)",
-                              borderColor: pkg.popular
-                                ? `${pkg.color}40`
-                                : "rgba(255,255,255,0.08)",
-                              boxShadow: pkg.popular
-                                ? `0 0 20px ${pkg.glowColor}`
-                                : "none",
-                            }}
-                          >
-                            {/* Popular badge */}
-                            {pkg.popular && (
+                        {storeTokenPackages.map((pkg) => {
+                          const hasBadge = !!pkg.badge || pkg.popular;
+                          const badgeLabel = pkg.badge || t.tokenModalPopular;
+                          const badgeCol = pkg.badgeColor || pkg.color;
+                          return (
+                            <motion.button
+                              key={pkg.id}
+                              whileTap={{ scale: 0.97 }}
+                              whileHover={{ scale: 1.01 }}
+                              onClick={() => handlePurchase(pkg)}
+                              className="relative w-full flex items-center gap-3 p-3 rounded-[14px] border transition-all duration-300 cursor-pointer text-left group"
+                              style={{
+                                background: hasBadge
+                                  ? `linear-gradient(135deg, ${pkg.glowColor}, rgba(15,15,22,0.6))`
+                                  : "rgba(255,255,255,0.03)",
+                                borderColor: hasBadge
+                                  ? `${pkg.color}40`
+                                  : "rgba(255,255,255,0.08)",
+                                boxShadow: hasBadge
+                                  ? `0 0 20px ${pkg.glowColor}`
+                                  : "none",
+                              }}
+                            >
+                              {/* Badge */}
+                              {hasBadge && (
+                                <div
+                                  className="absolute -top-2.5 -right-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white"
+                                  style={{
+                                    background: `linear-gradient(135deg, ${badgeCol}, ${badgeCol}cc)`,
+                                    boxShadow: `0 2px 10px ${pkg.glowColor}`,
+                                  }}
+                                >
+                                  {badgeLabel}
+                                </div>
+                              )}
+
+                              {/* Icon */}
                               <div
-                                className="absolute -top-2.5 -right-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white"
+                                className="flex-shrink-0 w-10 h-10 rounded-[10px] flex items-center justify-center transition-transform group-hover:scale-110"
                                 style={{
-                                  background: `linear-gradient(135deg, ${pkg.color}, ${pkg.color}cc)`,
-                                  boxShadow: `0 2px 10px ${pkg.glowColor}`,
+                                  background: `${pkg.color}15`,
+                                  color: pkg.color,
                                 }}
                               >
-                                {t.tokenModalPopular}
+                                {pkg.icon}
                               </div>
-                            )}
 
-                            {/* Icon */}
-                            <div
-                              className="flex-shrink-0 w-10 h-10 rounded-[10px] flex items-center justify-center transition-transform group-hover:scale-110"
-                              style={{
-                                background: `${pkg.color}15`,
-                                color: pkg.color,
-                              }}
-                            >
-                              {pkg.icon}
-                            </div>
+                              {/* Info */}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-[13px] font-bold text-foreground truncate">
+                                  {pkg.name}
+                                </p>
+                                <p className="text-[11px] text-text-secondary/70 mt-0.5">
+                                  {t.tokenModalTokensLabel.replace("{count}", pkg.tokens.toString())}
+                                </p>
+                              </div>
 
-                            {/* Info */}
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[13px] font-bold text-foreground truncate">
-                                {pkg.name}
-                              </p>
-                              <p className="text-[11px] text-text-secondary/70 mt-0.5">
-                                {t.tokenModalTokensLabel.replace("{count}", pkg.tokens.toString())}
-                              </p>
-                            </div>
-
-                            {/* Price */}
-                            <div
-                              className="flex-shrink-0 px-3 py-1.5 rounded-[10px] text-[12px] font-bold text-white border transition-all"
-                              style={{
-                                background: `${pkg.color}15`,
-                                borderColor: `${pkg.color}30`,
-                              }}
-                            >
-                              {pkg.price}
-                            </div>
-                          </motion.button>
-                        ))}
+                              {/* Price */}
+                              <div
+                                className="flex-shrink-0 px-3 py-1.5 rounded-[10px] text-[12px] font-bold text-white border transition-all"
+                                style={{
+                                  background: `${pkg.color}15`,
+                                  borderColor: `${pkg.color}30`,
+                                }}
+                              >
+                                {pkg.price}
+                              </div>
+                            </motion.button>
+                          );
+                        })}
                       </div>
 
                       {/* VIP Section Divider */}
@@ -607,14 +850,16 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                       </motion.button>
 
                       {/* Restore Purchases — Apple Guideline 3.1.1 zorunlu */}
-                      <motion.button
-                        onClick={handleRestorePurchases}
-                        disabled={isRestoring}
-                        className="mt-2 w-full text-center text-[11px] text-text-secondary/30 hover:text-text-secondary/60 transition-colors cursor-pointer disabled:opacity-40 underline underline-offset-2"
-                        whileTap={!isRestoring ? { scale: 0.95 } : {}}
-                      >
-                        {isRestoring ? t.tokenModalRestoring : t.tokenModalRestorePurchases}
-                      </motion.button>
+                      {isNativePlatform && (
+                        <motion.button
+                          onClick={handleRestorePurchases}
+                          disabled={isRestoring}
+                          className="mt-2 w-full text-center text-[11px] text-text-secondary/30 hover:text-text-secondary/60 transition-colors cursor-pointer disabled:opacity-40 underline underline-offset-2"
+                          whileTap={!isRestoring ? { scale: 0.95 } : {}}
+                        >
+                          {isRestoring ? t.tokenModalRestoring : t.tokenModalRestorePurchases}
+                        </motion.button>
+                      )}
 
                       {/* Legal links — Apple Guideline 3.1.2 zorunlu */}
                       <div className="mt-4 flex items-center justify-center gap-3 text-[10px] text-text-secondary/25">
@@ -687,65 +932,10 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.35 }}
                       >
-                        {typeof purchasedTokens === "number" ? t.tokenModalAdded.replace("{count}", purchasedTokens.toString()) : t.tokenModalActivated.replace("{count}", purchasedTokens.toString())}
+                        {typeof purchasedTokens === "number"
+                          ? t.tokenModalAdded.replace("{count}", purchasedTokens.toString())
+                          : t.tokenModalActivated.replace("{count}", purchasedTokens.toString())}
                       </motion.p>
-                    </motion.div>
-                  )}
-
-                  {/* ═══════ MOBILE FUNNEL VIEW ═══════ */}
-                  {view === "mobile-funnel" && (
-                    <motion.div
-                      key="mobile-funnel"
-                      initial={{ opacity: 0, y: 15 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -15 }}
-                      transition={{ duration: 0.3 }}
-                      className="text-center py-2"
-                    >
-                      <motion.div
-                        initial={{ scale: 0.8 }}
-                        animate={{ scale: [1, 1.1, 1] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                        className="w-20 h-20 mx-auto mb-6 bg-accent/20 rounded-3xl flex items-center justify-center border border-accent/30 shadow-[0_0_40px_rgba(139,92,246,0.2)]"
-                      >
-                        <Sparkles className="h-10 w-10 text-accent animate-pulse" />
-                      </motion.div>
-
-                      <h2 className="text-2xl font-black text-white mb-3 tracking-tight">
-                        {t.tokenModalMobileTitle}
-                      </h2>
-                      <p className="text-[14px] leading-relaxed text-zinc-400 mb-8 px-2 font-medium">
-                        {t.tokenModalMobileDesc}
-                      </p>
-
-                      <div className="space-y-4">
-                        {/* iOS Download */}
-                        <motion.button
-                          onClick={handleComingSoon}
-                          whileTap={{ scale: 0.96 }}
-                          className="w-full flex items-center justify-center gap-3 py-4 rounded-2xl text-[14px] font-bold text-white transition-all bg-[#007AFF] shadow-[0_0_30px_rgba(0,122,255,0.3)] border border-white/10 cursor-pointer"
-                        >
-                          <svg className="h-5 w-5 fill-white" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.1 2.48-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91 1.65.17 2.47.81 3.01 1.59-4.32 1.51-3.61 7.33.68 9.07zM13 3.5c.73-.89 1.22-2.13 1.08-3.38-1.08.04-2.39.71-3.16 1.61-.69.79-1.3 2.05-1.14 3.26 1.2.1 2.43-.59 3.22-1.5z"/></svg>
-                          {t.tokenModalDownloadIos}
-                        </motion.button>
-
-                        {/* Android Download */}
-                        <motion.button
-                          onClick={handleComingSoon}
-                          whileTap={{ scale: 0.96 }}
-                          className="w-full flex items-center justify-center gap-3 py-4 rounded-2xl text-[14px] font-bold text-white transition-all bg-[#3DDC84] shadow-[0_0_30px_rgba(61,220,132,0.3)] border border-white/10 cursor-pointer"
-                        >
-                          <svg className="h-5 w-5 fill-white" viewBox="0 0 24 24"><path d="M17.523 15.3414C17.025 15.3414 16.6212 14.9376 16.6212 14.4396C16.6212 13.9416 17.025 13.5378 17.523 13.5378C18.021 13.5378 18.4248 13.9416 18.4248 14.4396C18.4248 14.9376 18.021 15.3414 17.523 15.3414ZM6.477 15.3414C5.979 15.3414 5.5752 14.9376 5.5752 14.4396C5.5752 13.9416 5.979 13.5378 6.477 13.5378C6.975 13.5378 7.3788 13.9416 7.3788 14.4396C7.3788 14.9376 6.975 15.3414 6.477 15.3414ZM17.9622 10.7496L20.124 7.0056C20.25 6.786 20.1744 6.5052 19.9548 6.3792C19.7352 6.2532 19.4544 6.3288 19.3284 6.5484L17.13 10.359C15.651 9.684 13.9356 9.3024 12.0006 9.3024C10.0656 9.3024 8.3502 9.684 6.8712 10.359L4.6728 6.5484C4.5468 6.3288 4.266 6.2532 4.0464 6.3792C3.8268 6.5052 3.7512 6.786 3.8772 7.0056L6.039 10.7496C3.0042 12.3966 0.957 15.4854 0.8142 19.1178H23.1858C23.043 15.4854 20.9958 12.3966 17.9622 10.7496Z"/></svg>
-                          {t.tokenModalDownloadAndroid}
-                        </motion.button>
-                      </div>
-
-                      <motion.button
-                        onClick={() => { hapticLight(); setView("gate"); }}
-                        className="mt-8 text-[12px] text-zinc-500 hover:text-zinc-300 transition-colors underline underline-offset-4"
-                      >
-                        {t.tokenModalMaybeLater}
-                      </motion.button>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -764,7 +954,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
           <AnimatePresence>
             {toast.show && (
               <motion.div
-                className="fixed bottom-8 left-1/2 z-[60] -translate-x-1/2 px-5 py-3 rounded-2xl text-[13px] font-medium text-white/90 border border-white/10 backdrop-blur-xl pointer-events-none text-center min-w-[280px]"
+                className="fixed bottom-8 left-1/2 z-[120] -translate-x-1/2 px-5 py-3 rounded-2xl text-[13px] font-medium text-white/90 border border-white/10 backdrop-blur-xl pointer-events-none text-center min-w-[280px] max-w-[90vw]"
                 style={{
                   background: "linear-gradient(135deg, rgba(30,30,40,0.95), rgba(20,20,30,0.98))",
                   boxShadow: "0 8px 32px rgba(0,0,0,0.4)",

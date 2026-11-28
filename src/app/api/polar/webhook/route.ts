@@ -148,82 +148,109 @@ async function creditUser(userId: string, packageId: string, transactionId: stri
 
   console.log(`[Polar Webhook] ---> Starting creditUser logic for User: ${userId}, Package: ${packageId}, TxID: ${transactionId}`);
   
-  const paymentRef = adminDb.collection("processed_payments").doc(transactionId);
-  const userRef = adminDb.collection("users").doc(userId);
+  const db = adminDb;
+  const paymentRef = db.collection("processed_payments").doc(transactionId);
+  const userRef = db.collection("users").doc(userId);
 
   try {
-    // 1. Idempotency Check: Have we processed this transaction already?
-    const paymentDoc = await paymentRef.get();
-    if (paymentDoc.exists) {
-      console.log(`[Polar Webhook] ⚠️ Transaction ${transactionId} has already been processed. Skipping to avoid duplicate crediting.`);
-      return;
+    if (!TOKEN_AMOUNTS[packageId] && !VIP_DURATIONS[packageId]) {
+      throw new Error(`[Polar Webhook] Unrecognized packageId: ${packageId}. It does not exist in TOKEN_AMOUNTS or VIP_DURATIONS.`);
     }
 
-    // 2. Process Token or VIP Package
-    let packageType = "";
-    let tokensAdded = 0;
-    let vipDaysAdded = 0;
+    const result = await db.runTransaction(async (tx) => {
+      // 1. Atomic Idempotency Check
+      const paymentDoc = await tx.get(paymentRef);
+      if (paymentDoc.exists) {
+        return { alreadyProcessed: true, packageType: "", tokensAdded: 0, vipDaysAdded: 0, newExpiryIso: "" };
+      }
 
-    if (TOKEN_AMOUNTS[packageId]) {
-      packageType = "token";
-      tokensAdded = TOKEN_AMOUNTS[packageId];
-      
-      console.log(`[Polar Webhook] Fetching current Firestore doc for token update...`);
-      const userDoc = await userRef.get();
-      const currentBalance = userDoc.exists ? (userDoc.data()?.token_balance || 0) : 0;
-      
-      await userRef.set(
-        { token_balance: currentBalance + tokensAdded },
-        { merge: true }
-      );
-      console.log(`[Polar Webhook] ✅ SUCCESS: Credited ${tokensAdded} tokens to user ${userId}`);
+      const userDoc = await tx.get(userRef);
+      const userData = userDoc.exists ? userDoc.data() : undefined;
 
-    } else if (VIP_DURATIONS[packageId]) {
-      packageType = "vip";
-      vipDaysAdded = VIP_DURATIONS[packageId];
-      const now = new Date();
-      
-      console.log(`[Polar Webhook] Fetching current Firestore doc for VIP update...`);
-      const userDoc = await userRef.get();
-      let currentExpiry = now;
+      let packageType = "";
+      let tokensAdded = 0;
+      let vipDaysAdded = 0;
+      let newExpiryIso = "";
 
-      if (userDoc.exists) {
-        const existingData = userDoc.data();
-        if (existingData?.vipExpiry) {
-          const existingDate = new Date(existingData.vipExpiry);
+      if (TOKEN_AMOUNTS[packageId]) {
+        packageType = "token";
+        const currentBalance = typeof userData?.token_balance === "number" ? userData.token_balance : 0;
+
+        if (packageId === "token_welcome") {
+          tokensAdded = userData?.welcomeOfferClaimed === true
+            ? TOKEN_AMOUNTS.token_rookie
+            : TOKEN_AMOUNTS.token_welcome;
+
+          tx.set(
+            userRef,
+            {
+              token_balance: currentBalance + tokensAdded,
+              welcomeOfferClaimed: true,
+            },
+            { merge: true }
+          );
+        } else {
+          tokensAdded = TOKEN_AMOUNTS[packageId];
+
+          tx.set(
+            userRef,
+            { token_balance: currentBalance + tokensAdded },
+            { merge: true }
+          );
+        }
+      } else if (VIP_DURATIONS[packageId]) {
+        packageType = "vip";
+        vipDaysAdded = VIP_DURATIONS[packageId];
+        const now = new Date();
+        let currentExpiry = now;
+
+        if (userData?.vipExpiry) {
+          const existingDate = typeof userData.vipExpiry.toDate === "function"
+            ? userData.vipExpiry.toDate()
+            : new Date(userData.vipExpiry);
           if (existingDate > now) {
             currentExpiry = existingDate;
           }
         }
+
+        const newExpiry = new Date(currentExpiry.getTime() + vipDaysAdded * 24 * 60 * 60 * 1000);
+        newExpiryIso = newExpiry.toISOString();
+
+        tx.set(
+          userRef,
+          { vipExpiry: newExpiryIso },
+          { merge: true }
+        );
       }
 
-      const newExpiry = new Date(currentExpiry.getTime() + vipDaysAdded * 24 * 60 * 60 * 1000);
-      
-      await userRef.set(
-        { vipExpiry: newExpiry.toISOString() },
-        { merge: true }
-      );
-      console.log(`[Polar Webhook] ✅ SUCCESS: VIP activated for user ${userId} until ${newExpiry.toISOString()}`);
+      // 3. Atomic Receipt Write
+      tx.set(paymentRef, {
+        firebaseUid: userId,
+        fulfilledAt: new Date().toISOString(),
+        packageId: packageId,
+        metadata: {
+          firebaseUid: userId,
+          packageId: packageId,
+          packageType: packageType,
+          tokens: tokensAdded,
+          vipDays: vipDaysAdded,
+        },
+      });
 
-    } else {
-      throw new Error(`[Polar Webhook] Unrecognized packageId: ${packageId}. It does not exist in TOKEN_AMOUNTS or VIP_DURATIONS.`);
+      return { alreadyProcessed: false, packageType, tokensAdded, vipDaysAdded, newExpiryIso };
+    });
+
+    if (result.alreadyProcessed) {
+      console.log(`[Polar Webhook] ⚠️ Transaction ${transactionId} has already been processed. Skipping.`);
+      return;
     }
 
-    // 3. Write to processed_payments collection to keep transaction history exactly like the old system
-    console.log(`[Polar Webhook] Writing transaction receipt to processed_payments/${transactionId}`);
-    await paymentRef.set({
-      firebaseUid: userId,
-      fulfilledAt: new Date().toISOString(),
-      packageId: packageId,
-      metadata: {
-        firebaseUid: userId,
-        packageId: packageId,
-        packageType: packageType,
-        tokens: tokensAdded,
-        vipDays: vipDaysAdded
-      }
-    });
-    console.log(`[Polar Webhook] ✅ Receipt saved successfully.`);
+    if (result.packageType === "token") {
+      console.log(`[Polar Webhook] ✅ SUCCESS: Credited ${result.tokensAdded} tokens to user ${userId}`);
+    } else {
+      console.log(`[Polar Webhook] ✅ SUCCESS: VIP activated for user ${userId} until ${result.newExpiryIso}`);
+    }
+    console.log(`[Polar Webhook] ✅ Receipt saved atomically.`);
 
   } catch (err: any) {
     console.error(`[Polar Webhook] ❌ FIREBASE WRITE FAILED for transaction ${transactionId}:`, err);

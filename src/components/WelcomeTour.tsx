@@ -7,16 +7,16 @@ import { useAppStore } from "@/store/useAppStore";
 
 const TOUR_STEPS = {
   en: [
-    { id: "modes", title: "Your Aura & Duo Mode", desc: "Discover your own energy in Solo mode, or upload two photos in Duo mode to uncover relationship dynamics, compatibility, and red flags.", Icon: Users },
-    { id: "daily", title: "Daily Vibe & Streaks", desc: "Check your Daily Vibe tailored to your zodiac. Keep your streak alive by coming back every day! Don't let the flame die.", Icon: Flame },
-    { id: "extras", title: "Crisis Center (Extras)", desc: "Confused? Delulu? Need rizz? The 'Extras' menu at the bottom is your ultimate toolkit for complex life situations.", Icon: Siren },
-    { id: "economy", title: "Tokens & History", desc: "You need Tokens to perform an analysis. You can easily get more from the Store (top-left), and review past vibes in History (top-right).", Icon: Gem },
+    { id: "modes", title: "Your Aura & Duo Mode", desc: "Discover your own energy in Solo mode (✦ 1), or upload two photos in Duo mode (✦ 2) to uncover chemistry, compatibility, and red flags.", Icon: Users },
+    { id: "daily", title: "Daily Vibe & Streak Rewards", desc: "Read your Daily Vibe (+1 token when shared!) and build your streak to unlock rank bonus tokens (+3, +8, +15, +30, +50).", Icon: Flame },
+    { id: "extras", title: "Crisis Center (Extras)", desc: "Mixed signals? Delulu? Need rizz? Open Crisis Center for screenshot & relationship decoders tailored to real-life chaos.", Icon: Siren },
+    { id: "economy", title: "Free Tokens, Store & History", desc: "Link a Guest account (+6 tokens) or invite friends (+5 tokens for both!), grab packs or a 24h Pass from the Store, and view 48h History.", Icon: Gem },
   ],
   tr: [
-    { id: "modes", title: "Senin Auran & Duo Modu", desc: "Solo modda kendi enerjini keşfet. Duo modunda ise iki fotoğraf yükleyerek uyumunuzu, toksik detayları ve kırmızı bayrakları (red flags) öğren.", Icon: Users },
-    { id: "daily", title: "Günlük Vibe & Ateşi Koru", desc: "Burcuna özel hazırlanan Daily Vibe'ı oku. Her gün gelerek serini (Streak) koru ve alevini büyüt! Seriyi bozma.", Icon: Flame },
-    { id: "extras", title: "Kriz Masası (Ekstralar)", desc: "Kafan mı karışık? Eski sevgiliye mesaj atılır mı? Delulu musun? Alt menüdeki Kriz Masası en karmaşık durumlarda seni bekliyor.", Icon: Siren },
-    { id: "economy", title: "Jetonlar ve Geçmiş", desc: "Analiz yapmak için Jeton kullanılır. Sol üstteki menüden Mağaza'ya ulaşarak kolayca jeton alabilir, sağ üstten eski analizlerine (Geçmiş) ulaşabilirsin.", Icon: Gem },
+    { id: "modes", title: "Senin Auran & Duo Modu", desc: "Solo modda (✦ 1) kendi enerjini keşfet; Duo modunda (✦ 2) iki fotoğraf yükleyerek uyumunuzu ve red flag'leri öğren.", Icon: Users },
+    { id: "daily", title: "Günlük Vibe & Seri Ödülleri", desc: "Burcuna özel Daily Vibe'ı paylaş (+1 jeton) ve serini koruyarak rütbe atladıkça bedava jeton ödülleri (+3, +8, +15, +30, +50) kazan!", Icon: Flame },
+    { id: "extras", title: "Kriz Merkezi (Ekstralar)", desc: "Kafan mı karışık? Eski sevgiliye yazılır mı? Delulu musun? Kriz Merkezi ekran görüntüsü ve mesaj analizleriyle seni bekliyor.", Icon: Siren },
+    { id: "economy", title: "Bedava Jeton, Mağaza & Geçmiş", desc: "Misafir hesabını bağla (+6 jeton), arkadaşını davet et (ikinize de +5 jeton!), Mağaza'dan 24s Dedikodu Pass al veya Geçmiş'e bak.", Icon: Gem },
   ]
 } as const;
 

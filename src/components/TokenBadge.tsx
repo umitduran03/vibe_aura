@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/store/useAppStore";
-import { useMemo, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Flame, ShoppingCart } from "lucide-react";
 import { useStreakStore } from "@/store/useStreakStore";
 
@@ -14,7 +14,7 @@ import { useStreakStore } from "@/store/useStreakStore";
 export default function TokenBadge() {
   const tokenBalance = useAppStore((s) => s.tokenBalance);
   const vipExpiry = useAppStore((s) => s.vipExpiry);
-  const setTokenModalOpen = useAppStore((s) => s.setTokenModalOpen);
+  const openTokenModal = useAppStore((s) => s.openTokenModal);
   const streakCount = useStreakStore((s) => s.streakCount);
 
   const openStreakInfoModal = useStreakStore((s) => s.openStreakInfoModal);
@@ -22,11 +22,18 @@ export default function TokenBadge() {
   const prevBalanceRef = useRef(tokenBalance);
   const [addedTokens, setAddedTokens] = useState<number | null>(null);
 
-  // VIP Durum Kontrolü
-  const isVip = useMemo(() => {
-    if (!vipExpiry) return false;
-    return new Date(vipExpiry) > new Date();
-  }, [vipExpiry]);
+  // VIP Durum Kontrolü (24 saat dolduğunda sekme açık kalsa bile otomatik güncellenir)
+  const [nowTick, setNowTick] = useState(0);
+  useEffect(() => {
+    if (!vipExpiry) return;
+    const remainingMs = new Date(vipExpiry).getTime() - Date.now();
+    if (remainingMs <= 0) return;
+    const delay = Math.min(remainingMs + 250, 2_147_483_647);
+    const timer = setTimeout(() => setNowTick((n) => n + 1), delay);
+    return () => clearTimeout(timer);
+  }, [vipExpiry, nowTick]);
+
+  const isVip = vipExpiry ? new Date(vipExpiry).getTime() > Date.now() : false;
 
   // Jeton artışını (satın alım) dinle ve animasyon tetikle
   useEffect(() => {
@@ -76,7 +83,7 @@ export default function TokenBadge() {
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.96 }}
         transition={{ type: "spring", stiffness: 400, damping: 25 }}
-        onClick={() => setTokenModalOpen(true)}
+        onClick={() => openTokenModal("store")}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           {isVip ? (

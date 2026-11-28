@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
 import { verifyRequest } from "@/lib/api-auth";
-
-const LINK_REWARD_TOKENS = 5;
+import { GUEST_INITIAL_TOKENS, GUEST_LINK_REWARD_TOKENS } from "@/lib/economy";
 
 export async function POST(req: NextRequest) {
   try {
@@ -59,8 +58,9 @@ export async function POST(req: NextRequest) {
         return { awarded: 0, alreadyClaimed: true };
       }
 
-      // Daha önce silinmiş bir Google hesabı tekrar bağlanıyorsa +5 ödül suistimalini önle
+      // Daha önce silinmiş bir Google/Apple hesabı tekrar bağlanıyorsa +6 ödül suistimalini önle
       let isPreviouslyDeletedEmail = false;
+      let deletedData: Record<string, any> | null = null;
       if (resolvedEmail) {
         const emailKey = resolvedEmail
           .replace(/\./g, "_dot_")
@@ -69,27 +69,41 @@ export async function POST(req: NextRequest) {
         const deletedSnap = await tx.get(deletedRef);
         if (deletedSnap.exists) {
           isPreviouslyDeletedEmail = true;
+          deletedData = deletedSnap.data() || {};
           tx.delete(deletedRef);
         }
       }
 
-      const awarded = isPreviouslyDeletedEmail ? 0 : LINK_REWARD_TOKENS;
+      const awarded = isPreviouslyDeletedEmail ? 0 : GUEST_LINK_REWARD_TOKENS;
       const currentBalance =
-        typeof data.token_balance === "number" ? data.token_balance : 5;
+        typeof data.token_balance === "number" ? data.token_balance : GUEST_INITIAL_TOKENS;
 
-      tx.set(
-        userRef,
-        {
-          displayName: resolvedDisplayName,
-          email: resolvedEmail,
-          photoURL: resolvedPhotoURL,
-          isGuest: false,
-          linkRewardClaimed: true,
-          linkedAt: FieldValue.serverTimestamp(),
-          token_balance: currentBalance + awarded,
-        },
-        { merge: true }
-      );
+      const updatePayload: Record<string, any> = {
+        displayName: resolvedDisplayName,
+        email: resolvedEmail,
+        photoURL: resolvedPhotoURL,
+        isGuest: false,
+        linkRewardClaimed: true,
+        linkedAt: FieldValue.serverTimestamp(),
+        token_balance: currentBalance + awarded,
+      };
+
+      if (isPreviouslyDeletedEmail) {
+        updatePayload.wasPreviouslyDeleted = true;
+        if (deletedData?.welcomeOfferClaimed === true) {
+          updatePayload.welcomeOfferClaimed = true;
+        }
+        if (Array.isArray(deletedData?.claimedStreakMilestones)) {
+          const existingMilestones = Array.isArray(data.claimedStreakMilestones)
+            ? data.claimedStreakMilestones
+            : [];
+          updatePayload.claimedStreakMilestones = Array.from(
+            new Set([...existingMilestones, ...deletedData.claimedStreakMilestones])
+          );
+        }
+      }
+
+      tx.set(userRef, updatePayload, { merge: true });
 
       return { awarded, alreadyClaimed: false };
     });

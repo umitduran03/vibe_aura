@@ -6,6 +6,7 @@ import { useAppStore, type ExtrasType } from "@/store/useAppStore";
 import { compressAndEncodeImage } from "@/lib/services";
 import { hapticLight, hapticMedium } from "@/lib/haptics";
 import { useT } from "@/hooks/useT";
+import { EXTRAS_TOKEN_COSTS } from "@/lib/economy";
 
 const ZODIAC_OPTIONS_EN = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const ZODIAC_OPTIONS_TR = ["Koç","Boğa","İkizler","Yengeç","Aslan","Başak","Terazi","Akrep","Yay","Oğlak","Kova","Balık"];
@@ -74,34 +75,37 @@ export default function ExtrasModal() {
   };
 
   const META: Record<ExtrasType, { title:string; emoji:string; subtitle:string; cost:number; color:string }> = {
-    "toxic-ex": { title: t.extrasToxicTitle, emoji:"💀", subtitle:isTr ? "Şu red flag'leri bir tarayalım..." : "Let's scan those red flags...", cost:5, color:"#ef4444" },
-    situationship: { title: t.extrasSitTitle, emoji:"🤡", subtitle:isTr ? "Ne olduğunuzu çözüyoruz..." : "Decoding what you are...", cost:5, color:"#d946ef" },
-    "mood-reset": { title: t.extrasMoodTitle, emoji:"🔋", subtitle:isTr ? "Acil vibe kontrolü..." : "Emergency vibe check...", cost:2, color:"#06b6d4" },
-    "delulu-check": { title: t.extrasDeluluTitle, emoji:"📱", subtitle:isTr ? "Gerçeklerle yüzleşme zamanı..." : "Time for a reality check...", cost:10, color:"#f59e0b" },
-    "rizz-architect": { title: t.extrasRizzTitle, emoji:"💬", subtitle:isTr ? "Mükemmel cevabı hazırlıyoruz..." : "Crafting the perfect reply...", cost:2, color:"#8b5cf6" },
-    "profile-autopsy": { title: isTr ? "Profil Otopsisi" : "Profile Autopsy", emoji:"🔬", subtitle:isTr ? "Profil masaya yatıyor..." : "Your profile, under the microscope...", cost:7, color:"#7c3aed" },
+    "toxic-ex": { title: t.extrasToxicTitle, emoji:"💀", subtitle:isTr ? "Şu red flag'leri bir tarayalım..." : "Let's scan those red flags...", cost:EXTRAS_TOKEN_COSTS["toxic-ex"], color:"#ef4444" },
+    situationship: { title: t.extrasSitTitle, emoji:"🤡", subtitle:isTr ? "Ne olduğunuzu çözüyoruz..." : "Decoding what you are...", cost:EXTRAS_TOKEN_COSTS.situationship, color:"#d946ef" },
+    "mood-reset": { title: t.extrasMoodTitle, emoji:"🔋", subtitle:isTr ? "Acil vibe kontrolü..." : "Emergency vibe check...", cost:EXTRAS_TOKEN_COSTS["mood-reset"], color:"#06b6d4" },
+    "delulu-check": { title: t.extrasDeluluTitle, emoji:"📱", subtitle:isTr ? "Gerçeklerle yüzleşme zamanı..." : "Time for a reality check...", cost:EXTRAS_TOKEN_COSTS["delulu-check"], color:"#f59e0b" },
+    "rizz-architect": { title: t.extrasRizzTitle, emoji:"💬", subtitle:isTr ? "Mükemmel cevabı hazırlıyoruz..." : "Crafting the perfect reply...", cost:EXTRAS_TOKEN_COSTS["rizz-architect"], color:"#8b5cf6" },
+    "profile-autopsy": { title: isTr ? "Profil Otopsisi" : "Profile Autopsy", emoji:"🔬", subtitle:isTr ? "Profil masaya yatıyor..." : "Your profile, under the microscope...", cost:EXTRAS_TOKEN_COSTS["profile-autopsy"], color:"#7c3aed" },
   };
 
   const isOpen = useAppStore((s) => s.isExtrasModalOpen);
   const extrasType = useAppStore((s) => s.extrasType);
   const close = useAppStore((s) => s.setExtrasModalOpen);
   const balance = useAppStore((s) => s.tokenBalance);
-  const openTokens = useAppStore((s) => s.setTokenModalOpen);
+  const vip = useAppStore((s) => s.vipExpiry);
+  const openTokenModal = useAppStore((s) => s.openTokenModal);
   const [form, setForm] = useState<Record<string,string>>({});
   const [photos, setPhotos] = useState<Record<string,string>>({});
   const [screenshots, setScreenshots] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string|null>(null);
   const refs = useRef<Record<string, HTMLInputElement|null>>({});
   const screenshotRef = useRef<HTMLInputElement|null>(null);
+  const prevExtrasTypeRef = useRef<ExtrasType | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
+    if (extrasType && extrasType !== prevExtrasTypeRef.current) {
+      prevExtrasTypeRef.current = extrasType;
       setForm({});
       setPhotos({});
       setScreenshots([]);
       setUploading(null);
     }
-  }, [isOpen, extrasType]);
+  }, [extrasType]);
 
   if (!isOpen || !extrasType) return null;
   const cfg = META[extrasType];
@@ -144,13 +148,12 @@ export default function ExtrasModal() {
     ? (screenshots.length > 0 && form.profileMode?.trim() && form.platform?.trim())
     : fields.filter(f=>f.type!=="photo" && f.type!=="multi-photo").every(f=>form[f.key]?.trim());
 
-  const vip = useAppStore.getState().vipExpiry;
   const isVip = vip ? new Date(vip) > new Date() : false;
   const canAfford = isVip || balance >= cfg.cost;
 
   const submit = () => {
     hapticMedium();
-    if (!canAfford) { close(false); openTokens(true); return; }
+    if (!canAfford) { openTokenModal("gate"); return; }
     const s = useAppStore.getState();
     // Merge form, photos, and screenshots into formData
     const formData: Record<string, any> = { ...form, ...photos };
@@ -166,6 +169,9 @@ export default function ExtrasModal() {
     }
     s.setExtrasFormData(formData);
     s.setExtrasModalOpen(false);
+    setForm({});
+    setPhotos({});
+    setScreenshots([]);
     s.triggerExtrasAnalysis();
   };
 

@@ -18,9 +18,9 @@ service cloud.firestore {
     }
 
     // Token Farming Önlemi — Silinen Hesap Kayıtları
-    // Hesap silindiğinde kalan token bakiyesi burada saklanır.
-    // Yeniden kayıtta aynı email bulunursa 5 bedava token yerine
-    // kalan bakiyeyle başlatılır.
+    // Hesap silindiğinde kalan token bakiyesi ve tek seferlik ödül hakları burada saklanır.
+    // Yeniden kayıtta aynı email bulunursa 10 bedava hoş geldin jetonu yerine
+    // önceki bakiyesi ve kullanılmış haklarıyla başlatılır.
     match /deleted_accounts/{emailKey} {
       allow read, write: if request.auth != null;
       allow delete: if request.auth != null;

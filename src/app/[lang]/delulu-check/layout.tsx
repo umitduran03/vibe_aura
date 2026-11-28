@@ -111,7 +111,7 @@ export default async function Layout({ children, params }: Props) {
         },
         {
           q: "Delulu check ücretsiz mi? Kayıt gerekir mi?",
-          a: "Evet, VibeCheckr Delulu Check tamamen ücretsizdir ve tek tıkla Misafir Girişi sayesinde hesap açmadan anında kullanılabilir.",
+          a: "Evet, VibeCheckr Delulu Check tamamen ücretsiz başlar; Google girişiyle anında 10 ücretsiz hoş geldin jetonu (veya tek tıkla Misafir Girişi ile 4 jeton + hesap bağlayınca +6 bonus jeton) alarak hemen kullanabilirsin.",
         },
       ]
     : [
@@ -129,7 +129,7 @@ export default async function Layout({ children, params }: Props) {
         },
         {
           q: "Is the Delulu Check completely free without signing up?",
-          a: "Yes! VibeCheckr's Delulu Check is free to start via 1-Click Guest Mode with 5 instant welcome tokens—no account registration required.",
+          a: "Yes! VibeCheckr's Delulu Check is free to start—claim 10 instant welcome tokens with Google Sign-In (or 4 free tokens in 1-Click Guest Mode plus +6 bonus tokens on linking).",
         },
       ];
 

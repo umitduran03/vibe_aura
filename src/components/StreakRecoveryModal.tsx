@@ -15,23 +15,24 @@ export default function StreakRecoveryModal() {
   const t = useT();
   const { isRecoveryModalOpen, lostStreakCount, recoverStreak, declineRecovery } = useStreakStore();
   const tokenBalance = useAppStore((s) => s.tokenBalance);
-  const setTokenBalance = useAppStore((s) => s.setTokenBalance);
-  const setTokenModalOpen = useAppStore((s) => s.setTokenModalOpen);
+  const vipExpiry = useAppStore((s) => s.vipExpiry);
+  const openTokenModal = useAppStore((s) => s.openTokenModal);
   const locale = useAppStore((s) => s.locale);
   
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const tokensNeeded = lostStreakCount;
+  const isVip = vipExpiry ? new Date(vipExpiry) > new Date() : false;
+  const tokensNeeded = isVip ? 0 : lostStreakCount;
   const rank = getVibeRank(lostStreakCount);
 
   if (!isRecoveryModalOpen) return null;
 
   const handleRecover = async () => {
     hapticMedium();
-    if (tokenBalance < tokensNeeded) {
+    if (!isVip && tokenBalance < tokensNeeded) {
       setError(t.streakRecoveryTokenError);
-      setTimeout(() => setTokenModalOpen(true), 1000);
+      setTimeout(() => openTokenModal("gate"), 600);
       return;
     }
 
@@ -42,10 +43,10 @@ export default function StreakRecoveryModal() {
       const userId = auth.currentUser?.uid;
       if (!userId) throw new Error("User not authenticated.");
       
-      // Attempt token deduction on backend (throws if fails)
-      await deductToken(userId, tokensNeeded);
+      if (!isVip && tokensNeeded > 0) {
+        await deductToken(userId, tokensNeeded);
+      }
       
-      setTokenBalance(tokenBalance - tokensNeeded);
       recoverStreak();
       hapticHeavy();
     } catch (err) {

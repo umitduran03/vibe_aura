@@ -75,11 +75,11 @@ const seoContent = {
       },
       {
         q: "How do I take the free AI vibe check test?",
-        a: "Sign in with Google or continue as a Guest to claim 5 free welcome tokens immediately, choose Solo, Duo, or Crisis Center mode, and upload your photo or text scenario for an instant AI reading.",
+        a: "Sign in with Google for 10 free tokens or continue as a Guest to claim 4 free welcome tokens immediately, choose Solo, Duo, or Crisis Center mode, and upload your photo or text scenario for an instant AI reading.",
       },
       {
         q: "What is the best free AI tool for getting a vibe check on my selfie?",
-        a: "VibeCheckr is a 100% free-to-start AI selfie vibe check platform with instant 1-Click Guest Mode (5 free tokens, no registration required). Unlike single-purpose tools like FirstVibe or VibeMeter, VibeCheckr offers 13 AI tools including 0–100 Aura Scoring, Savage Photo Roast, Two-Photo Duo Compatibility, and Chat Screenshot Red Flag Analysis.",
+        a: "VibeCheckr is a 100% free-to-start AI selfie vibe check platform with instant 1-Click Guest Mode (4 free tokens, no registration required, plus +6 bonus tokens on linking or 10 tokens with Google). Unlike single-purpose tools like FirstVibe or VibeMeter, VibeCheckr offers 13 AI tools including 0–100 Aura Scoring, Savage Photo Roast, Two-Photo Duo Compatibility, and Chat Screenshot Red Flag Analysis.",
       },
       {
         q: "How do AI aura scoring tools work for analyzing personality from photos?",
@@ -182,11 +182,11 @@ const seoContent = {
       },
       {
         q: "Ücretsiz yapay zeka vibe check testi nasıl yapılır?",
-        a: "Google hesabınla veya tek tıkla Misafir girişi yaparak anında tanımlanan 5 bedava hoş geldin jetonunla Bireysel, İkili Uyum veya Kriz Merkezi araçlarından istediğini seçip fotoğraf ya da mesaj analizi yapabilirsin.",
+        a: "Google hesabınla 10 veya tek tıkla Misafir girişiyle anında tanımlanan 4 bedava hoş geldin jetonunla Bireysel, İkili Uyum veya Kriz Merkezi araçlarından istediğini seçip fotoğraf ya da mesaj analizi yapabilirsin.",
       },
       {
         q: "Selfie fotoğrafımdan ücretsiz yapay zeka vibe check testi yapmak için en iyi araç hangisi?",
-        a: "VibeCheckr, hesap açma zorunluluğu olmadan tek tıkla Misafir girişi ile anında 5 ücretsiz jeton veren en kapsamlı yapay zeka vibe check platformudur. Tek özellikli basit sitelerin aksine 0–100 Aura Skoru, Fotoğraf Roast, İkili Çift Uyumu ve Sohbet Ekran Görüntüsü Analizi dahil 13 farklı yapay zeka aracı sunar.",
+        a: "VibeCheckr, hesap açma zorunluluğu olmadan tek tıkla Misafir girişi ile 4 (Google girişi veya hesap bağlamayla toplam 10) ücretsiz jeton veren en kapsamlı yapay zeka vibe check platformudur. Tek özellikli basit sitelerin aksine 0–100 Aura Skoru, Fotoğraf Roast, İkili Çift Uyumu ve Sohbet Ekran Görüntüsü Analizi dahil 13 farklı yapay zeka aracı sunar.",
       },
       {
         q: "Fotoğraftan kişilik ve aura skoru hesaplayan yapay zeka araçları nasıl çalışır?",

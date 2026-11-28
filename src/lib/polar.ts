@@ -5,6 +5,7 @@
 // This file must ONLY be imported in server-side code (API routes).
 
 import { Polar } from "@polar-sh/sdk";
+import { TOKEN_PACKAGE_AMOUNTS, VIP_PACKAGE_DAYS } from "./economy";
 
 if (!process.env.POLAR_ACCESS_TOKEN) {
   console.warn("[Polar] POLAR_ACCESS_TOKEN is not set. Polar payments will not work.");
@@ -21,10 +22,12 @@ export const polar = new Polar({
 export function getPolarProductId(packageId: string): string | undefined {
   const PRODUCT_MAP: Record<string, string | undefined> = {
     // Token packages
+    token_welcome: process.env.POLAR_PRODUCT_TOKEN_WELCOME,
     token_rookie: process.env.POLAR_PRODUCT_TOKEN_ROOKIE,
     token_chaos: process.env.POLAR_PRODUCT_TOKEN_CHAOS,
     token_master: process.env.POLAR_PRODUCT_TOKEN_MASTER,
     // VIP packages
+    vip_24h: process.env.POLAR_PRODUCT_VIP_24H,
     aura_vip: process.env.POLAR_PRODUCT_VIP_WEEKLY,
     mcs_monthly: process.env.POLAR_PRODUCT_VIP_MONTHLY,
     god_mode_lifetime: process.env.POLAR_PRODUCT_VIP_LIFETIME,
@@ -36,20 +39,12 @@ export function getPolarProductId(packageId: string): string | undefined {
 /**
  * Token amounts for each package — used by webhook to credit the correct amount.
  */
-export const TOKEN_AMOUNTS: Record<string, number> = {
-  token_rookie: 10,
-  token_chaos: 50,
-  token_master: 150,
-};
+export const TOKEN_AMOUNTS: Record<string, number> = TOKEN_PACKAGE_AMOUNTS;
 
 /**
  * VIP durations in days for each VIP package.
  */
-export const VIP_DURATIONS: Record<string, number> = {
-  aura_vip: 7,
-  mcs_monthly: 30,
-  god_mode_lifetime: 36500, // ~100 years
-};
+export const VIP_DURATIONS: Record<string, number> = VIP_PACKAGE_DAYS;
 
 /**
  * Reverse-maps a Polar Product ID back to our internal package ID.
@@ -57,9 +52,11 @@ export const VIP_DURATIONS: Record<string, number> = {
  */
 export function getPackageIdFromPolarProduct(polarProductId: string): string | null {
   const entries = Object.entries({
+    token_welcome: process.env.POLAR_PRODUCT_TOKEN_WELCOME,
     token_rookie: process.env.POLAR_PRODUCT_TOKEN_ROOKIE,
     token_chaos: process.env.POLAR_PRODUCT_TOKEN_CHAOS,
     token_master: process.env.POLAR_PRODUCT_TOKEN_MASTER,
+    vip_24h: process.env.POLAR_PRODUCT_VIP_24H,
     aura_vip: process.env.POLAR_PRODUCT_VIP_WEEKLY,
     mcs_monthly: process.env.POLAR_PRODUCT_VIP_MONTHLY,
     god_mode_lifetime: process.env.POLAR_PRODUCT_VIP_LIFETIME,

@@ -3,13 +3,26 @@ import { adminDb } from "@/lib/firebase-admin";
 import { verifyRequest } from "@/lib/api-auth";
 import { FieldValue } from "firebase-admin/firestore";
 
+const SHARE_SOURCE_CONFIG: Record<string, { reward: number; maxPerDay: number; limitError: string }> = {
+  share_story: {
+    reward: 2,
+    maxPerDay: 3,
+    limitError: "Daily share reward limit reached (3/day). Come back tomorrow! ⏰",
+  },
+  daily_vibe_share: {
+    reward: 1,
+    maxPerDay: 1,
+    limitError: "Daily vibe share reward already claimed today. Come back tomorrow! ⏰",
+  },
+};
+
 /**
  * POST /api/add-tokens
  *
  * Adds reward tokens to a user's balance after a verified share action.
  * Protected by Firebase Auth + server-side rate limiting.
  *
- * Body: { amount: number, source: string }
+ * Body: { amount?: number, source: "share_story" | "daily_vibe_share" }
  * Headers: Authorization: Bearer <Firebase ID Token>
  */
 export async function POST(req: NextRequest) {
@@ -30,19 +43,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { amount, source } = await req.json();
+    const { source } = await req.json();
+    const config = typeof source === "string" ? SHARE_SOURCE_CONFIG[source] : undefined;
 
-    // ─── Input Validation ─────────────────────────────────────────
-    if (typeof amount !== "number" || amount <= 0 || amount > 5) {
-      return NextResponse.json(
-        { error: "Invalid request payload" },
-        { status: 400 }
-      );
-    }
-
-    // Only allow known reward sources
-    const ALLOWED_SOURCES = ["share_story"];
-    if (!source || !ALLOWED_SOURCES.includes(source)) {
+    if (!config) {
       return NextResponse.json(
         { error: "Invalid reward source" },
         { status: 400 }
@@ -50,57 +54,56 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = verifiedUser.uid;
-
-    // ─── Rate Limiting: Max 3 share rewards per 24 hours ─────────
+    const rewardAmount = config.reward;
     const now = Date.now();
     const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000;
 
-    const rewardsRef = adminDb
-      .collection("users")
-      .doc(userId)
-      .collection("share_rewards");
+    const userRef = adminDb.collection("users").doc(userId);
+    const rewardsRef = userRef.collection("share_rewards");
 
-    const recentRewards = await rewardsRef
-      .where("timestamp", ">", twentyFourHoursAgo)
-      .get();
+    const txResult = await adminDb.runTransaction(async (tx) => {
+      const recentQuery = rewardsRef.where("timestamp", ">", twentyFourHoursAgo);
+      const [recentSnap, userSnap] = await Promise.all([
+        tx.get(recentQuery),
+        tx.get(userRef),
+      ]);
 
-    if (recentRewards.size >= 3) {
+      const sameSourceCount = recentSnap.docs.filter(
+        (docSnap) => (docSnap.data()?.source || "share_story") === source
+      ).length;
+
+      if (sameSourceCount >= config.maxPerDay) {
+        return { limited: true as const, balance: userSnap.exists ? (userSnap.data()?.token_balance || 0) : 0 };
+      }
+
+      const currentBalance = userSnap.exists ? (userSnap.data()?.token_balance || 0) : 0;
+      const newBalance = currentBalance + rewardAmount;
+
+      tx.set(userRef, { token_balance: newBalance }, { merge: true });
+      tx.set(rewardsRef.doc(), {
+        amount: rewardAmount,
+        source,
+        timestamp: now,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+
+      return { limited: false as const, balance: newBalance };
+    });
+
+    if (txResult.limited) {
       return NextResponse.json(
         {
-          error: "Daily share reward limit reached (3/day). Come back tomorrow! ⏰",
+          error: config.limitError,
           limited: true,
         },
         { status: 429 }
       );
     }
 
-    // ─── Add Tokens ──────────────────────────────────────────────
-    const userRef = adminDb.collection("users").doc(userId);
-    const userDoc = await userRef.get();
-
-    let currentBalance = 0;
-    if (userDoc.exists) {
-      currentBalance = userDoc.data()?.token_balance || 0;
-    }
-
-    // Atomically update balance
-    await userRef.set(
-      { token_balance: currentBalance + amount },
-      { merge: true }
-    );
-
-    // Log the reward for rate limiting
-    await rewardsRef.add({
-      amount,
-      source,
-      timestamp: now,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-
     return NextResponse.json({
       success: true,
-      balance: currentBalance + amount,
-      rewarded: amount,
+      balance: txResult.balance,
+      rewarded: rewardAmount,
     });
   } catch (error) {
     console.error("[add-tokens] Error:", error);

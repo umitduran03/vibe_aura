@@ -6,6 +6,7 @@ import { useAppStore, type ExtrasType } from "@/store/useAppStore";
 import { hapticMedium, hapticLight } from "@/lib/haptics";
 
 import { useT } from "@/hooks/useT";
+import { EXTRAS_TOKEN_COSTS } from "@/lib/economy";
 
 export default function ExtrasShowcaseModal() {
   const t = useT();
@@ -30,7 +31,7 @@ export default function ExtrasShowcaseModal() {
       title: t.extrasDeluluTitle,
       emoji: "📱",
       description: t.extrasDeluluDesc,
-      cost: 10,
+      cost: EXTRAS_TOKEN_COSTS["delulu-check"],
       gradient: "from-amber-500/20 via-yellow-500/10 to-transparent",
       borderColor: "border-amber-500/30",
       glowColor: "rgba(245, 158, 11, 0.15)",
@@ -41,7 +42,7 @@ export default function ExtrasShowcaseModal() {
       title: t.extrasRizzTitle,
       emoji: "💬",
       description: t.extrasRizzDesc,
-      cost: 2,
+      cost: EXTRAS_TOKEN_COSTS["rizz-architect"],
       gradient: "from-violet-500/20 via-purple-500/10 to-transparent",
       borderColor: "border-violet-500/30",
       glowColor: "rgba(139, 92, 246, 0.15)",
@@ -52,7 +53,7 @@ export default function ExtrasShowcaseModal() {
       title: t.extrasSitTitle,
       emoji: "🤡",
       description: t.extrasSitDesc,
-      cost: 5,
+      cost: EXTRAS_TOKEN_COSTS.situationship,
       gradient: "from-fuchsia-500/20 via-purple-500/10 to-transparent",
       borderColor: "border-fuchsia-500/30",
       glowColor: "rgba(217, 70, 239, 0.15)",
@@ -63,7 +64,7 @@ export default function ExtrasShowcaseModal() {
       title: t.extrasToxicTitle,
       emoji: "💀",
       description: t.extrasToxicDesc,
-      cost: 5,
+      cost: EXTRAS_TOKEN_COSTS["toxic-ex"],
       gradient: "from-red-500/20 via-orange-500/10 to-transparent",
       borderColor: "border-red-500/30",
       glowColor: "rgba(239, 68, 68, 0.15)",
@@ -74,7 +75,7 @@ export default function ExtrasShowcaseModal() {
       title: t.profileAutopsyTitle,
       emoji: "🔬",
       description: t.profileAutopsyDesc,
-      cost: 7,
+      cost: EXTRAS_TOKEN_COSTS["profile-autopsy"],
       gradient: "from-indigo-500/20 via-violet-500/10 to-transparent",
       borderColor: "border-indigo-500/30",
       glowColor: "rgba(124, 58, 237, 0.15)",
@@ -85,7 +86,7 @@ export default function ExtrasShowcaseModal() {
       title: t.extrasMoodTitle,
       emoji: "🔋",
       description: t.extrasMoodDesc,
-      cost: 2,
+      cost: EXTRAS_TOKEN_COSTS["mood-reset"],
       gradient: "from-cyan-500/20 via-teal-500/10 to-transparent",
       borderColor: "border-cyan-500/30",
       glowColor: "rgba(6, 182, 212, 0.15)",

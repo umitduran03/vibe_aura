@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useAppStore } from "@/store/useAppStore";
-import { onAuthChange, ensureUserDoc, listenUserData, handleRedirectResult, completePendingDelete, completePendingGuestLink } from "@/lib/auth";
+import { onAuthChange, ensureUserDoc, listenUserData, handleRedirectResult, completePendingDelete, completePendingGuestLink, claimPendingReferral } from "@/lib/auth";
 import { useStreakStore } from "@/store/useStreakStore";
 
 /**
@@ -82,7 +82,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           }
 
           try {
-            // Firestore dökümanını garanti et (misafirler için GuestXXXXXXXXXX adı üretir ve 5 jeton verir)
+            // Firestore dökümanını garanti et (misafirler için 4, Google/Apple için 10 jeton verir)
             const balance = await ensureUserDoc(user);
             setTokenBalance(balance);
             if (user.displayName) {
@@ -92,8 +92,13 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
               setProfilePhotoUrl(user.photoURL);
             }
 
-            // Redirect ile misafir hesabı Google/Apple'a bağlandıysa +5 jeton ödülünü tamamla
+            // Redirect ile misafir hesabı Google/Apple'a bağlandıysa +6 jeton ödülünü tamamla
             await completePendingGuestLink();
+
+            // Kalıcı hesaplarda (?ref=uid) bekleyen arkadaş daveti ödülünü kontrol et
+            if (!user.isAnonymous) {
+              await claimPendingReferral().catch(() => 0);
+            }
 
             let isPendingTerms = false;
             try {
@@ -111,7 +116,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
             }
 
             // Gerçek zamanlı dinleme başlat — hasAcceptedTerms, displayName, photoURL ve isGuest de buradan gelir
-            unsubRef.current = listenUserData(user.uid, ({ balance, vipExpiry, gender, preference, hasAcceptedTerms, displayName, photoURL, isGuest, streakCount, lastAnalysisDate, lostStreakCount }) => {
+            unsubRef.current = listenUserData(user.uid, ({ balance, vipExpiry, gender, preference, hasAcceptedTerms, displayName, photoURL, isGuest, streakCount, lastAnalysisDate, lostStreakCount, welcomeOfferClaimed, claimedStreakMilestones }) => {
               setTokenBalance(balance);
               setVipExpiry(vipExpiry);
               setDisplayName(displayName || user.displayName || null);
@@ -120,6 +125,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
               // closure içindeki eski user.isAnonymous yerine Firestore kaynağını baz alıyoruz).
               setIsGuest(isGuest);
               useAppStore.getState().setUserPreferences(gender, preference);
+              useAppStore.getState().setWelcomeOfferClaimed(welcomeOfferClaimed);
+              useAppStore.getState().setClaimedStreakMilestones(claimedStreakMilestones);
               
               useStreakStore.setState((state) => ({
                 streakCount: streakCount ?? state.streakCount,
@@ -145,6 +152,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           setBalanceLoaded(false);
           setVipExpiry(null);
           setHasAcceptedTerms(null);
+          useAppStore.getState().setWelcomeOfferClaimed(false);
+          useAppStore.getState().setClaimedStreakMilestones([]);
           useAppStore.getState().setUserPreferences(null, null);
           useAppStore.setState({ isPreferencesLoaded: false });
           useStreakStore.setState({ streakCount: 0, lastAnalysisDate: null, lostStreakCount: 0, isRecoveryModalOpen: false });

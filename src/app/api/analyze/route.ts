@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { adminDb } from "@/lib/firebase-admin";
+import { getAnalysisTokenCost } from "@/lib/economy";
 import OpenAI from "openai";
 
 export const maxDuration = 60;
@@ -313,6 +314,30 @@ async function generateWithWaterfall(params: AIParams): Promise<AIResult> {
   throw firstError; // En anlamlı hata genelde ilk aşamanınki
 }
 
+async function deductTokensAtomically(userId: string, tokenCost: number, modeLabel: string) {
+  if (!adminDb || !userId || tokenCost <= 0) return;
+  try {
+    const userRef = adminDb.collection("users").doc(userId);
+    await adminDb.runTransaction(async (tx) => {
+      const snap = await tx.get(userRef);
+      if (!snap.exists) return;
+      const data = snap.data() || {};
+      const vipVal = data.vipExpiry || null;
+      if (vipVal) {
+        const exp = typeof vipVal.toDate === "function" ? vipVal.toDate() : new Date(vipVal);
+        if (exp > new Date()) return;
+      }
+      const latestBalance = typeof data.token_balance === "number" ? data.token_balance : 0;
+      tx.update(userRef, {
+        token_balance: Math.max(0, latestBalance - tokenCost),
+      });
+    });
+    console.log(`[API] Token deducted atomically for ${modeLabel}. User: ${userId}, Amount: ${tokenCost}`);
+  } catch (tokenErr) {
+    console.error("[API] Failed to deduct token:", tokenErr);
+  }
+}
+
 export async function POST(req: NextRequest) {
   const allowedOrigins = [
     "https://vibecheckr.com",
@@ -366,12 +391,15 @@ export async function POST(req: NextRequest) {
       ? STYLE_LENSES_TR[Math.floor(Math.random() * STYLE_LENSES_TR.length)]
       : STYLE_LENSES_EN[Math.floor(Math.random() * STYLE_LENSES_EN.length)];
 
+    const isAuraBattleRequest = mode === "duo" && body.duoRelationType === "battle";
+    const lensSuffix = isAuraBattleRequest ? "" : ` [${selectedLens}]`;
+
     // Dil yönergesi — Sabit parantez içi kelime listesi VERMEDEN (modelin hep aynı kelimelere takılmasını önlemek için) doğal Gen-Z üslubu talimatı
     const langInstruction = locale === "tr"
-      ? `ZORUNLU DİL VE ÖZGÜNLÜK KURALI: Tüm yanıtı doğal, akıcı, zeki ve güncel bir Türkçe ile yaz. Direkt İngilizce çevirisi gibi duran yapay cümleler kurma. Güncel Türk Gen-Z ve sosyal medya dilini YERİNDE, DOZUNDA ve DOĞAL bir akışla kullan; hiçbir terimi yasaklama ama her analizde aynı birkaç argo kelimeyi papağan gibi tekrarlama. Kelime dağarcığını çok geniş tut; her seferinde karşındaki insanı gerçekten tanıyan zeki, esprili ve dobra bir yakın arkadaşıymış gibi taze benzetmeler ve nokta atışı tespitler yap. "Person 1", "Person 2", "Aries", "relationship", "single", "talking" gibi İngilizce durum/burç kelimelerini ASLA kullanma (1. Kişi, 2. Kişi, Koç burcu, bekar vb. olarak Türkçe yaz). KESİNLİKLE Farsça, Arapça veya başka bir alfabeden karakter kullanma. [${selectedLens}]`
-      : `MANDATORY LANGUAGE & ORIGINALITY RULE: Write entirely in natural, sharp, witty modern English. Use authentic Gen-Z and social media slang NATURALLY and in moderation where it fits—do not force slang into every sentence or repeat the exact same catchphrases across readings. Keep your vocabulary wide, fresh, and unpredictable, writing like a perceptive, funny best friend who notices specific visual and behavioral details. NEVER use Persian, Arabic, or any non-Latin characters. [${selectedLens}]`;
+      ? `ZORUNLU DİL VE ÖZGÜNLÜK KURALI: Tüm yanıtı doğal, akıcı, zeki ve güncel bir Türkçe ile yaz. Direkt İngilizce çevirisi gibi duran yapay cümleler kurma. Güncel Türk Gen-Z ve sosyal medya dilini YERİNDE, DOZUNDA ve DOĞAL bir akışla kullan; hiçbir terimi yasaklama ama her analizde aynı birkaç argo kelimeyi papağan gibi tekrarlama. Kelime dağarcığını çok geniş tut; her seferinde karşındaki insanı gerçekten tanıyan zeki, esprili ve dobra bir yakın arkadaşıymış gibi taze benzetmeler ve nokta atışı tespitler yap. "Person 1", "Person 2", "Aries", "relationship", "single", "talking" gibi İngilizce durum/burç kelimelerini ASLA kullanma (1. Kişi, 2. Kişi, Koç burcu, bekar vb. olarak Türkçe yaz). KESİNLİKLE Farsça, Arapça veya başka bir alfabeden karakter kullanma.${lensSuffix}`
+      : `MANDATORY LANGUAGE & ORIGINALITY RULE: Write entirely in natural, sharp, witty modern English. Use authentic Gen-Z and social media slang NATURALLY and in moderation where it fits—do not force slang into every sentence or repeat the exact same catchphrases across readings. Keep your vocabulary wide, fresh, and unpredictable, writing like a perceptive, funny best friend who notices specific visual and behavioral details. NEVER use Persian, Arabic, or any non-Latin characters.${lensSuffix}`;
 
-    const tokenCost = mode === "duo" ? 3 : mode === "extras" ? (body.extrasType === "delulu-check" ? 10 : body.extrasType === "profile-autopsy" ? 7 : body.extrasType === "situationship" ? 5 : body.extrasType === "toxic-ex" ? 5 : body.extrasType === "rizz-architect" ? 2 : body.extrasType === "mood-reset" ? 2 : 3) : 1;
+    const tokenCost = getAnalysisTokenCost(mode, body.extrasType);
 
     let isUnlocked = true;
     let currentBalance = 0;
@@ -697,16 +725,9 @@ Your output must be purely JSON:
         }
       }
 
-      // Token düşme
+      // Token düşme (atomik transaction)
       if (!isVipActive && adminDb && userId) {
-        try {
-          await adminDb.collection("users").doc(userId).update({
-            token_balance: Math.max(0, currentBalance - tokenCost)
-          });
-          console.log(`[API] Token deducted for EXTRAS (${extrasType}). User: ${userId}, Amount: ${tokenCost}`);
-        } catch (tokenErr) {
-          console.error("[API] Failed to deduct token:", tokenErr);
-        }
+        await deductTokensAtomically(userId, tokenCost, `EXTRAS (${extrasType})`);
       }
 
       return NextResponse.json(parsedJson);
@@ -733,7 +754,7 @@ Your output must be purely JSON:
         ex: `You are a razor-sharp breakup analyst and relationship archivist. Dissect why they didn't work out, the ego dynamics, who caused the most chaos, and the real relapse risk in a witty, unfiltered tone. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
         platonic: `You are an observant, witty crush & attraction decoder. Analyze both people's photos and zodiac signs to determine if there is genuine romantic tension, magnetic chemistry, or friendzone energy—and who is secretly more invested. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
         bff: `You are a witty friendship & duo synergy analyst. Read their friendship chemistry, humor alignment, loyalty, and dynamic roles (who is the grounded planner/therapist vs. who brings the spontaneous chaos). Praise what makes their bond iconic while playfully calling out their duo habits. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
-        battle: `You are an impartial, razor-sharp AI Aura Judge. Evaluate Person 1 and Person 2 INDEPENDENTLY on their own visual presence, expression, posture, styling, lighting, and zodiac energy to assign each person a realistic individual aura score. Calibrate your tone directly to the score gap: if the scores are close (neck-and-neck), acknowledge that both have strong vibes and pinpoint the subtle edge or missing detail that decided the winner instead of blindly trashing the runner-up; if the gap is wide or the loser's vibe is genuinely weak, roast the loser mercilessly as they deserve. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
+        battle: `You are an impartial, razor-sharp, wildly entertaining 1v1 AI Aura Judge. Evaluate Person 1 and Person 2 INDEPENDENTLY on their actual visual cues, facial expression, posture, styling, lighting, and zodiac traits to assign each person a realistic individual aura score—and never soften your wit. Do not flatter anyone for free: even while crowning the winner, slip in a playful, perceptive jab based on what you actually observe in their photo or sign; and ALWAYS roast the loser in a funny, stinging way grounded in concrete details from this specific matchup, scaling the intensity naturally to the scoreboard without ever sounding polite or diplomatic. Invent fresh comparisons directly from the photos every single time instead of reusing stock phrases. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
       };
 
       const systemInstruction = duoSystemPrompts[duoRelationType] || duoSystemPrompts.flirt;
@@ -754,11 +775,11 @@ Your output must be purely JSON:
         ex: `Based on these details (and photos if any), dissect their breakup dynamic, why the relationship combusted, who won the post-breakup ego war, and calculate a realistic compatibility/relapse score between 12 and 96 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
         platonic: `Based on these details (and photos if any), evaluate the unspoken attraction, romantic spark vs. friendzone odds, how their auras interact, and calculate a realistic crush compatibility score between 15 and 98 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
         bff: `Based on these details (and photos if any), analyze their best-friend synergy, shared humor, loyalty, how their personalities balance each other out, and calculate a realistic friendship compatibility score between 25 and 99 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
-        battle: `Based on these details (and photos if any), compare their auras head-to-head and score EACH person INDEPENDENTLY between 18 and 98 ("person1Score" and "person2Score"):
-- INDEPENDENT & REALISTIC SCORING RULE: Score each person on their own actual merits (photo confidence, expression, lighting, styling, posture, and zodiac aura). Do NOT automatically dump the loser into the 30s or 40s unless their vibe genuinely warrants a low score! If both people have strong auras, both can score high (e.g., both in the 70s, 80s, or 90s with a close, realistic margin); if both are chaotic/mid, both might land in the 50s/60s; if one completely outshines the other, reflect that gap naturally.
-- SCORE-TO-TEXT CALIBRATION RULE: Your commentary in "redFlag" and "analysis_text" MUST match the actual scores! If the battle is close/neck-and-neck, do NOT brutally trash the loser—give them credit for holding their own and explain the specific subtle flaw or missing detail that cost them the crown. Only deliver a ruthless roast if the loser genuinely scored low or got blown out by a wide margin.
+        battle: `Based on these details (and photos if any), compare their auras head-to-head in a 1v1 competition and score EACH person INDEPENDENTLY between 18 and 98 ("person1Score" and "person2Score"):
+- INDEPENDENT & REALISTIC SCORING RULE: Score each person on their own actual merits (confidence, expression, lighting, styling, posture, and zodiac aura). Do NOT artificially dump the loser into a low bracket if both look great—when both look strong, both can score high with a realistic margin. Conversely, if BOTH photos are genuinely messy, blurry, poorly lit, awkward, or unprepared, do NOT inflate the winner into a high tier—keep BOTH scores genuinely low or below average so even the winner claims victory with a hilariously modest score. When one clearly outclasses the other, reflect that wide gap naturally.
+- SHARP HUMOR & SCORE-ALIGNED ROAST RULE: Never sound polite, diplomatic, or corporate—keep the energy sharp, playful, and brutally funny for BOTH people! Even while explaining why the winner took the crown, include a witty, observant tease about them based on their actual photo or zodiac sign rather than giving pure flattery (and if both scored low, roast both of them while explaining why the winner barely survived). ALWAYS roast the loser without contradicting the numbers: when scores are close and high, do not pretend the loser's photo is terrible—instead, make fun of how they brought strong energy yet still got outshone because of a specific concrete detail visible in their photo or demeanor; when the score gap is wide or scores are low, go all-in with an unfiltered roast. Base every joke on specific details from THESE two people—never rely on generic stock metaphors.
 - NO BIAS & NO FIXED NUMBERS: Person 1 and Person 2 must have an equal, fair chance to win based on their vibe. Never make "person1Score" and "person2Score" equal, avoid lazy multiples of 5 or 10, and never default to any fixed number pair.
-- Set "winner" to 1 if person1Score > person2Score, or 2 if person2Score > person1Score, and state who lost the battle in "redFlag". DO NOT treat this as a romantic relationship test—this is a pure 1v1 aura competition.`,
+- Set "winner" to 1 if person1Score > person2Score, or 2 if person2Score > person1Score, and call out who lost the battle in "redFlag". DO NOT treat this as a romantic relationship test and NEVER mention dating or relationship dynamics—keep 100% of the focus on their 1v1 individual aura, presence, and photo energy.`,
       };
       const baseInstruction = duoBaseInstructions[duoRelationType] || duoBaseInstructions.flirt;
       
@@ -771,13 +792,21 @@ Your output must be purely JSON:
         ex: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on their actual signs/photos) — state who was the bigger walking red flag in this breakup and why"`,
         platonic: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on their actual signs/photos) — state who is more likely to overthink, catch feelings first, or play hard to get—and why"`,
         bff: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on their actual signs/photos) — state who is the chaos instigator / bad influence in this friendship and why"`,
-        battle: `"redFlag": "Specify the loser (Person 1 or Person 2 — MUST be the person with the lower score) and explain why they lost in proportion to the score gap: if it was a close fight, pinpoint the exact subtle detail/weakness where they fell slightly short; if they got crushed with a low score, roast them mercilessly"`,
+        battle: `"redFlag": "Specify the loser (Person 1 or Person 2 — MUST be the person with the lower score) and deliver a sharp, funny, stinging roast grounded in concrete visual/zodiac details explaining why they lost this matchup (matching the score gap naturally without ever being polite or soft)"`,
       };
       const redFlagUnlocked = duoRedFlagMapUnlocked[duoRelationType] || duoRedFlagMapUnlocked.flirt;
 
       const redFlagLocked = isBattle
         ? `"redFlag": "Write a suspenseful hook in the target language where the loser's identity (Person 1 or Person 2, whichever has the lower score) AND the specific reason their aura lost are enclosed inside <blur>...</blur> tags"`
         : `"redFlag": "Write a suspenseful hook in the target language where the identity of the person causing more chaos (Person 1 or Person 2, chosen fairly) AND the specific explanation are enclosed inside <blur>...</blur> tags"`;
+
+      const toxicCommentUnlocked = isBattle
+        ? `"toxicComment": "A sharp, quotable, hilarious one-liner capturing the verdict of this 1v1 aura clash"`
+        : `"toxicComment": "A sharp, witty one-liner summarizing the core truth of their dynamic"`;
+
+      const analysisTextUnlocked = isBattle
+        ? `"analysis_text": "Detailed, perceptive, entertaining 1v1 breakdown grounded in specific details from both photos and signs—explaining why the winner edged ahead (with a playful jab at them too) and roasting how and why the loser fell short in this matchup."`
+        : `"analysis_text": "Detailed, perceptive, entertaining paragraph dissecting their visual and astrological dynamic—what works between them, where they clash, and their overall vibe."`;
 
       if (isUnlocked) {
         // SENARYO A: Kullanıcının Token'ı Varsa (Sansür veya Zeigarnik yok)
@@ -791,9 +820,9 @@ ${baseInstruction} ${langInstruction} Your output must be purely JSON and strict
 {
   ${scoreSchemaFields}
   "title": "An original, creative, memorable title tailored specifically to this duo's energy (avoid overused clichés)",
-  "toxicComment": "A sharp, witty one-liner summarizing the core truth of their dynamic",
+  ${toxicCommentUnlocked},
   ${redFlagUnlocked},
-  "analysis_text": "Detailed, perceptive, entertaining paragraph dissecting their visual and astrological dynamic—what works between them, where they clash, and their overall vibe.",
+  ${analysisTextUnlocked},
   "theme_color_hex": "#ff6b6b"
 }
 `;
@@ -816,7 +845,7 @@ Your output must be purely JSON and strictly follow this exact structure:
 {
   ${scoreSchemaFields}
   "title": "An original, creative title tailored to this duo's energy (avoid overused clichés)",
-  "toxicComment": "A sharp, witty one-liner summarizing their dynamic",
+  ${toxicCommentUnlocked},
   ${redFlagLocked},
   "analysis_text": "One intriguing intro sentence cutting off at the climax... <blur>Detailed, perceptive, entertaining paragraph dissecting their dynamic...</blur>",
   "theme_color_hex": "#ff6b6b"
@@ -928,16 +957,9 @@ Your output must be purely JSON and strictly follow this exact structure:
         parsedJson.duoScore = !Number.isNaN(ds) ? ds : 58 + Math.floor(Math.random() * 34);
       }
 
-      // Jeton düşme işlemi (Backend'de güvence altına alınıyor)
+      // Jeton düşme işlemi (Backend'de atomik transaction ile güvence altına alınıyor)
       if (isUnlocked && !isVipActive && adminDb && userId) {
-        try {
-          await adminDb.collection("users").doc(userId).update({
-            token_balance: Math.max(0, currentBalance - tokenCost)
-          });
-          console.log(`[API] Token deducted for DUO mode. User: ${userId}, Amount: ${tokenCost}`);
-        } catch (tokenErr) {
-          console.error("[API] Failed to deduct token:", tokenErr);
-        }
+        await deductTokensAtomically(userId, tokenCost, "DUO");
       }
 
       parsedJson.isUnlocked = isUnlocked;
@@ -1111,16 +1133,9 @@ ${soloJsonInstructionsLocked[activeScenario] || soloJsonInstructionsLocked.gener
       parsedJson.aura_score = Number.isFinite(as) ? Math.round(as) : 64 + Math.floor(Math.random() * 28);
     }
 
-    // Jeton düşme işlemi (Backend'de güvence altına alınıyor)
+    // Jeton düşme işlemi (Backend'de atomik transaction ile güvence altına alınıyor)
     if (isUnlocked && !isVipActive && adminDb && userId) {
-      try {
-        await adminDb.collection("users").doc(userId).update({
-          token_balance: Math.max(0, currentBalance - tokenCost)
-        });
-        console.log(`[API] Token deducted for SOLO mode. User: ${userId}, Amount: ${tokenCost}`);
-      } catch (tokenErr) {
-        console.error("[API] Failed to deduct token:", tokenErr);
-      }
+      await deductTokensAtomically(userId, tokenCost, "SOLO");
     }
 
     parsedJson.isUnlocked = isUnlocked;

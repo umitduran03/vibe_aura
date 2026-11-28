@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { polar, getPolarProductId } from "@/lib/polar";
 import { verifyRequest } from "@/lib/api-auth";
+import { adminDb } from "@/lib/firebase-admin";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,13 +20,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { packageId } = await req.json();
+    const { packageId, locale } = await req.json();
 
     if (!packageId || typeof packageId !== "string") {
       return NextResponse.json(
         { error: "Missing or invalid packageId" },
         { status: 400 }
       );
+    }
+
+    if (packageId === "token_welcome" && adminDb) {
+      const userSnap = await adminDb.collection("users").doc(verifiedUser.uid).get();
+      if (userSnap.exists && userSnap.data()?.welcomeOfferClaimed === true) {
+        return NextResponse.json(
+          { error: "Welcome offer already claimed." },
+          { status: 400 }
+        );
+      }
     }
 
     // ─── Resolve Polar Product ID from .env ───
@@ -40,8 +51,9 @@ export async function POST(req: NextRequest) {
     }
 
     // ─── Build success/confirm URL ───
+    const safeLocale = locale === "tr" ? "tr" : "en";
     const origin = req.headers.get("origin") || req.headers.get("referer")?.replace(/\/$/, "") || "";
-    const successUrl = `${origin}/payment-success?session_id={CHECKOUT_SESSION_ID}`;
+    const successUrl = `${origin}/${safeLocale}/payment-success?session_id={CHECKOUT_SESSION_ID}`;
 
     // ─── Create Polar Checkout Session ───
     const checkout = await polar.checkouts.create({

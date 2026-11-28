@@ -20,7 +20,7 @@ export const featureSeoData: Record<string, any> = {
       faq: {
         title: "AI Photo Roast & Selfie Vibe Check — FAQ",
         questions: [
-          { q: "How do I get AI to roast my photo for free?", a: "Open VibeCheckr's AI Roast Me tool, use 1-Click Guest Mode (5 free welcome tokens, no sign-up required), and upload any selfie. You will get an unfiltered comedy roast and a 0–100 Aura Score in 3 seconds." },
+          { q: "How do I get AI to roast my photo for free?", a: "Open VibeCheckr's AI Roast Me tool, use 1-Click Guest Mode (4 free welcome tokens, or 10 with Google, no sign-up required), and upload any selfie. You will get an unfiltered comedy roast and a 0–100 Aura Score in 3 seconds." },
           { q: "What vibe do I give off in my selfie?", a: "Our AI analyzes your facial expression, pose, background, and style to identify your exact Vibe Archetype (such as Main Character, Mysterious Villain, Golden Retriever, or Chaos Magnet) along with your green and red flags." },
           { q: "How is the 0–100 Aura Score calculated from a photo?", a: "The algorithm evaluates visual confidence, authenticity, lighting aesthetics, and micro-expressions to score your aura from 0 (NPC energy) to 100 (untouchable main character aura)." },
           { q: "How does the AI generate savage selfie roasts and vibe check an image?", a: "Our vision AI scans lighting, pose, facial expression, outfit fit check details, and background chaos to deliver custom selfie roasts alongside an objective 0–100 image vibe check score and 'rate me 1–10' style aura breakdown—never recycling generic jokes." },
@@ -48,7 +48,7 @@ export const featureSeoData: Record<string, any> = {
       faq: {
         title: "YZ Fotoğraf Roast, Puanlama & Aura Testi — Sıkça Sorulan Sorular",
         questions: [
-          { q: "Fotoğrafımı yapay zekaya ücretsiz nasıl yorumlatıp gömdürebilirim?", a: "VibeCheckr AI Roast Me sayfasında hesap açmadan tek tıkla Misafir Girişi yaparak (anında 5 ücretsiz jeton verilir) selfie'ni yükleyebilir, 3 saniye içinde acımasız roast yorumunu ve 0–100 Aura Skorunu alabilirsin." },
+          { q: "Fotoğrafımı yapay zekaya ücretsiz nasıl yorumlatıp gömdürebilirim?", a: "VibeCheckr AI Roast Me sayfasında hesap açmadan tek tıkla Misafir Girişi yaparak (anında 4, Google ile 10 ücretsiz jeton verilir) selfie'ni yükleyebilir, 3 saniye içinde acımasız roast yorumunu ve 0–100 Aura Skorunu alabilirsin." },
           { q: "Dışarıdan nasıl görünüyorum ve kaç puanlık biriyim testi nasıl çalışır?", a: "Fotoğrafını veya kombinini yüklediğinde yapay zeka yüz ifadeni, bakışlarını, duruşunu ve tarzını analiz ederek sana tam Vibe Arketipini, 0–100 fotoğraf/kombin puanını ve ilk bakışta fark edilen green/red flag özelliklerini açıklar." },
           { q: "Fotoğraftan 0–100 Aura Puanı nasıl hesaplanıyor?", a: "Algoritma; özgüven duruşu, doğallık, ışık/estetik uyumu ve mikro ifadeleri puanlayarak 0 (NPC enerjisi) ile 100 (zirve ana karakter aurası) arasında net bir skor üretir." },
           { q: "Yüklediğim fotoğraflar kaydediliyor mu?", a: "Hayır. Yüklediğin tüm fotoğraflar yalnızca anlık analiz için bellekte işlenir ve sonuç ekranın oluştuğu anda kalıcı olarak silinir." }
@@ -81,7 +81,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Can I use Aura Battle to choose between two of my own photos?", a: "Yes! Uploading two different selfies or outfit photos of yourself is one of the best ways to see which picture gives off higher confidence and main character energy before posting." },
           { q: "What determines who wins the Aura Battle?", a: "The AI looks at posture, expression naturalness, styling, lighting, and overall 'unbothered confidence'—trying too hard lowers your score while effortless presence boosts it." },
           { q: "How does the AI Aura Points Calculator & 1v1 mog test work?", a: "Our Aura Points Calculator scores each photo from 0 to 100 based on visual presence, outfit synergy, and main character energy, showing the exact point difference and why one person out-mogged the other." },
-          { q: "Is the 1v1 Aura Battle free to play with friends?", a: "Yes, you can start immediately with 5 free welcome tokens via 1-Click Guest Mode without creating an account." }
+          { q: "Is the 1v1 Aura Battle free to play with friends?", a: "Yes, you can start immediately with free welcome tokens (4 via 1-Click Guest Mode, 10 with Google) without creating an account." }
         ]
       }
     },
@@ -108,7 +108,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "İki fotoğrafı karşılaştırıp kimin aurasının daha yüksek olduğunu nasıl ölçerim?", a: "VibeCheckr Aura Savaşı aracına iki fotoğraf yüklemen yeterli. Yapay zeka her iki kişiye 0–100 arası Aura Puanı verir, enerji ve duruş üstünlüğünü kıyaslar ve kazananı seçer." },
           { q: "Hangi fotoğrafımın daha iyi olduğunu seçmek için kendi iki fotoğrafımı yarıştırabilir miyim?", a: "Kesinlikle! Sosyal medyada paylaşmadan önce kendi iki farklı fotoğrafını yükleyerek hangisinin daha yüksek özgüven ve aura puanı aldığını test edebilirsin." },
           { q: "Hangimiz daha cool / yakışıklı / güzel testi ve aura hesaplama neye göre yapılıyor?", a: "Yapay zeka; doğal özgüven, bakışlar, kombin uyumu, ışık kalitesi ve 'zahmetsiz cool' (main character) enerjisini ölçer; aşırı kasıntı pozlar puan kaybettirir." },
-          { q: "Aura Savaşı testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında 5 ücretsiz hoş geldin jetonuyla kullanabilirsin." }
+          { q: "Aura Savaşı testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında 4 (Google ile 10) ücretsiz hoş geldin jetonuyla kullanabilirsin." }
         ]
       }
     }
@@ -137,7 +137,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "How do I test my compatibility with my best friend using photos?", a: "Upload your photo and your best friend's photo in VibeCheckr's BFF Vibe Check tool. The AI reads both auras to calculate a 0–100% Friendship Compatibility Score, Chaos Level, and Gossip Synergy." },
           { q: "What roles does the AI BFF test assign to friends?", a: "Based on your vibe readings, the AI identifies who plays the 'Chaos Instigator', the 'Unpaid Therapist', the 'Voice of Reason', or the 'Delulu Enabler' in your duo." },
           { q: "Can I add our zodiac signs to the friendship compatibility check?", a: "Yes! Adding both of your zodiac signs lets the AI combine visual aura reading with astrological friendship dynamics (Earth, Air, Fire, Water compatibility)." },
-          { q: "Is the BFF Vibe Check free without signing up?", a: "Yes, use 1-Click Guest Mode for 5 free instant tokens and run your BFF compatibility check in seconds with no registration." }
+          { q: "Is the BFF Vibe Check free without signing up?", a: "Yes, use 1-Click Guest Mode for 4 free instant tokens (10 with Google) and run your BFF compatibility check in seconds with no registration." }
         ]
       }
     },
@@ -164,7 +164,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "En yakın arkadaşımla (kankamla) arkadaşlık uyum testimizi fotoğrafla nasıl yapabiliriz?", a: "VibeCheckr Arkadaşlık Testi (BFF Vibe Check) sayfasına kendi fotoğrafını ve kankanın fotoğrafını yükle. Yapay zeka 3 saniyede 0–100 arası Arkadaşlık Uyum Puanınızı, kaos seviyenizi ve gizli rollerinizi hesaplar." },
           { q: "En iyi arkadaş testinde (kanka testi) yapay zeka neleri analiz ediyor?", a: "Yüz ifadelerinizdeki enerji uyumunu, bir araya geldiğinizde oluşan kaos/eğlence dengesini, dedikodu potansiyelinizi ve grupta kimin kimi yoldan çıkardığını analiz eder." },
           { q: "Arkadaşlık uyumunda burçlarımızı da seçebilir miyiz?", a: "Evet! İkinizin burcunu da seçerek fotoğraf analiziyle birlikte astrolojik dostluk ve element uyumunuzu da sonuca dahil edebilirsin." },
-          { q: "BFF arkadaşlık uyum testi ücretsiz mi?", a: "Evet, hesap açmadan tek tıkla Misafir Girişi yaparak anında verilen 5 ücretsiz jetonla kanka uyumunuzu hemen ölçebilirsin." }
+          { q: "BFF arkadaşlık uyum testi ücretsiz mi?", a: "Evet, hesap açmadan tek tıkla Misafir Girişi yaparak anında verilen 4 (Google ile 10) ücretsiz jetonla kanka uyumunuzu hemen ölçebilirsin." }
         ]
       }
     }
@@ -194,7 +194,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "How does a photo crush calculator work?", a: "Unlike random name calculators, our multimodal AI reads facial micro-expressions, aesthetic harmony, and personality archetypes from both photos to estimate romantic tension vs. platonic energy." },
           { q: "What are the biggest signs my crush likes me vs. friendzone vibes?", a: "Consistent eye contact, fast replies, initiating one-on-one plans, and mirroring your energy are strong 'into you' signs, while dry replies and group-only hangouts signal friendzone energy—our AI Crush Calculator scores both." },
           { q: "Will my crush know I uploaded their photo?", a: "Never. Your test is 100% private and anonymous, and uploaded photos are deleted from memory immediately after generating your result." },
-          { q: "Is the AI Crush Calculator free to use online?", a: "Yes! Click Guest Mode to get 5 free welcome tokens instantly—no sign-up or credit card needed." }
+          { q: "Is the AI Crush Calculator free to use online?", a: "Yes! Click Guest Mode to get 4 free welcome tokens instantly (or 10 with Google)—no sign-up or credit card needed." }
         ]
       }
     },
@@ -221,7 +221,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Benden hoşlanıyor mu, bana aşık mı nasıl anlarım?", a: "VibeCheckr Platonik Aşk & Crush Hesaplayıcıya ikinizin fotoğrafını yükleyerek 0–100 arası romantik çekim yüzdesini, friendzone riskini ve burç/aura uyumunuzu 3 saniyede öğrenebilirsin." },
           { q: "Fotoğraftan platonik aşk ve aşk ölçer testi nasıl çalışır?", a: "Sadece isim yazılan basit aşk ölçer testlerinin aksine yapay zekamız; iki fotoğraftaki yüz ifadelerini, tarz uyumunu ve enerji kutuplaşmasını analiz ederek aranızdaki potansiyel kimyayı hesaplar." },
           { q: "Fotoğrafını yüklediğim kişi bunu görebilir mi?", a: "Asla göremez. Test tamamen gizlidir ve yüklenen fotoğraflar analiz biter bitmez sistem belleğinden kalıcı olarak silinir." },
-          { q: "Crush uyum testi ücretsiz mi, kayıt gerekiyor mu?", a: "Tamamen ücretsizdir! Tek tıkla Misafir Girişi yaparak hesap açmadan 5 bedava jetonla hemen test edebilirsin." }
+          { q: "Crush uyum testi ücretsiz mi, kayıt gerekiyor mu?", a: "Tamamen ücretsizdir! Tek tıkla Misafir Girişi yaparak hesap açmadan 4 (Google ile 10) bedava jetonla hemen test edebilirsin." }
         ]
       }
     }
@@ -251,7 +251,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "How does this free online Delulu Test ('Am I Delulu?' quiz) work?", a: "Unlike generic multiple-choice 'Am I delulu' quizzes, the VibeCheckr Delulu Check app analyzes your actual crush situation, DM screenshot, or text message conversation and gives you a personalized 0–100 Delulu Score based on real behavioral signals." },
           { q: "Can AI analyze text screenshots for mixed signals and red flags?", a: "Yes! You can upload screenshots from iMessage, WhatsApp, Instagram DM, Snapchat, Hinge, or Tinder. The AI reads message length, response tone, breadcrumbing, and dry-texting patterns." },
           { q: "What does it mean if someone watches my stories but doesn't text back?", a: "Watching your story takes one tap with zero effort, while replying requires intentional engagement. In 90% of Delulu Check scans, story-watching without replying is a classic breadcrumb or orbiting sign." },
-          { q: "Is the Delulu Check test free without creating an account?", a: "Yes, click Guest Mode to claim 5 free welcome tokens immediately and run your AI Delulu Check in 3 seconds with no sign-up." }
+          { q: "Is the Delulu Check test free without creating an account?", a: "Yes, claim free welcome tokens immediately (4 via Guest Mode, 10 with Google Sign-In) and run your AI Delulu Check in 3 seconds." }
         ]
       }
     },
@@ -279,7 +279,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Ücretsiz Delulu Testi (Kafamda mı kuruyorum testi) nasıl çözülür?", a: "Çoktan seçmeli klasik testlerin aksine, bu Delulu Check uygulamasında flörtünün attığı mesajı veya yaşadığın olayı kendi cümlelerinle yazarsın; yapay zeka sana 0–100 arası kişisel Delulu Skorunu ve gerçeklik kontrolünü verir." },
           { q: "WhatsApp ve Instagram DM ekran görüntüsünden ilişki analizi yapılabilir mi?", a: "Evet! Sohbet ekran görüntüsünü yüklediğinde yapay zeka; tek kelimelik (dry) cevapları, geç yazma bahanelerini, breadcrumbing (umut kırıntısı verme) taktiklerini ve gerçek ilgi sinyallerini otomatik okur." },
           { q: "Mesajıma cevap vermeyip hikayelerimi (story) izlemesi ne anlama gelir?", a: "Story izlemek sıfır çaba gerektirir; mesaja cevap vermek ise bilinçli bir önceliktir. Delulu Check analizlerinde bu durum çoğunlukla 'yedekte tutma' (orbiting) olarak teşhis edilir." },
-          { q: "Delulu Check testi ücretsiz mi, hesap açmak gerekir mi?", a: "Tamamen ücretsizdir. Tek tıkla Misafir Girişi yaparak kayıt olmadan anında 5 ücretsiz jetonla mesajlarını analiz ettirebilirsin." }
+          { q: "Delulu Check testi ücretsiz mi, hesap açmak gerekir mi?", a: "Tamamen ücretsizdir. Google ile anında 10 ücretsiz jeton (veya Misafir girişi + hesap bağlamayla 10 jeton) alarak mesajlarını hemen analiz ettirebilirsin." }
         ]
       }
     }
@@ -308,7 +308,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "How can I check compatibility between two people using photos?", a: "Upload both photos into VibeCheckr's AI Duo Compatibility Test. In seconds, the AI analyzes both auras and optional zodiac signs to deliver a 0–100% Couple Chemistry Score, green flags, and potential red flags." },
           { q: "Does the Duo Compatibility test include zodiac sign matching?", a: "Yes! You can select both people's zodiac signs alongside your photos so the AI blends astrological synastry with visual vibe analysis." },
           { q: "What is the difference between Duo Compatibility and Crush Calculator?", a: "Duo Compatibility measures overall relationship dynamics, long-term stability, and couple chemistry for any pair, while Crush Calculator specifically focuses on unspoken attraction, friendzone odds, and making the first move." },
-          { q: "Is the 2-photo couple compatibility test free?", a: "Yes, start immediately with 1-Click Guest Mode (5 free welcome tokens, no sign-up required)." }
+          { q: "Is the 2-photo couple compatibility test free?", a: "Yes, start immediately with 1-Click Guest Mode (4 free welcome tokens, or 10 with Google, no sign-up required)." }
         ]
       }
     },
@@ -335,7 +335,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "İki kişinin fotoğrafından çift ve sevgili uyumu ('bizden olur mu testi') nasıl hesaplanır?", a: "VibeCheckr İkili Çift Uyum Testi sayfasına iki fotoğraf yükleyip burçları seçtiğinde yapay zeka; görsel aura uyumu, karakter dengesi ve astrolojik çekimi birleştirerek 0–100 arası net bir sevgili uyum yüzdesi çıkarır." },
           { q: "Çift uyum testinde burç uyumu da hesaplanıyor mu?", a: "Evet! Fotoğrafların yanı sıra her iki kişinin burcunu seçerek hem yüz/enerji analizini hem de detaylı burç uyumunu tek raporda görebilirsin." },
           { q: "Düşük uyum puanı çıkması ne anlama gelir?", a: "Düşük puan enerjilerinizin zıt veya yüksek kaoslu olduğunu gösterir; yapay zeka hangi konularda çatışma yaşayabileceğinizi açıkça listeler." },
-          { q: "Fotoğraflı çift uyum testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında verilen 5 ücretsiz jetonla çift uyumunuzu hemen test edebilirsiniz." }
+          { q: "Fotoğraflı çift uyum testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında verilen 4 (Google ile 10) ücretsiz jetonla çift uyumunuzu hemen test edebilirsiniz." }
         ]
       }
     }
@@ -391,7 +391,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Eski sevgilime mesaj atmalı mıyım, no contact (iletişimi kesme) bozulmalı mı?", a: "VibeCheckr Ex Uyum ve Barışma Testi, ayrılık dinamiklerinizi ve auralarınızı analiz ederek sana 0–100 arası Relapse (Geri Dönüş) Riskini ve mesaj atmanın mantıklı olup olmadığını filtresiz şekilde söyler." },
           { q: "Eski sevgilim pişman olup geri döner mi, barışır mıyız nasıl anlaşılır?", a: "Hikayelerini gizlice izlemesi (orbiting), ortak arkadaşlara sorması veya gece gelen bahaneli mesajları yapay zekaya anlattığında bunun gerçek özlem mi yoksa yedekte tutma çabası mı olduğunu netleştiririz." },
           { q: "Ayrılık sonrası ego savaşını kimin kazandığı nasıl hesaplanıyor?", a: "Yapay zeka iki fotoğrafın güncel aura puanını, özgüven enerjisini ve ayrılık hikayesini kıyaslayarak kimin gerçekten yoluna baktığını belirler." },
-          { q: "Ex uyum testi ücretsiz ve gizli mi?", a: "Evet, tamamen gizlidir ve tek tıkla Misafir Girişi ile hesap açmadan 5 ücretsiz jetonla anında kullanılabilir." }
+          { q: "Ex uyum testi ücretsiz ve gizli mi?", a: "Evet, tamamen gizlidir ve tek tıkla Misafir Girişi ile hesap açmadan 4 (Google ile 10) ücretsiz jetonla anında kullanılabilir." }
         ]
       }
     }
@@ -420,7 +420,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "How do I fix a negative aura and stop overthinking fast?", a: "Open VibeCheckr's Mood Reset tool and type out what is bothering you in 1–2 sentences. The AI immediately breaks your overthinking loop with a clear perspective shift and 3 actionable steps you can do right now." },
           { q: "Will the AI hype me up or give me a tough-love reality check?", a: "Both! If you are being too hard on yourself, the AI validates and hypes you up; if you are spiraling over someone who doesn't deserve your energy, it delivers a wake-up call." },
           { q: "Is Mood Reset a replacement for professional therapy?", a: "No. Mood Reset is an instant AI mindset and entertainment tool for everyday stress, dating drama, and vibe calibration—not medical or clinical therapy." },
-          { q: "Is the AI Mood Reset tool free to use?", a: "Yes, use 1-Click Guest Mode to get 5 free welcome tokens and reset your mood in seconds without signing up." }
+          { q: "Is the AI Mood Reset tool free to use?", a: "Yes, use 1-Click Guest Mode to get 4 free welcome tokens (or 10 with Google) and reset your mood in seconds without signing up." }
         ]
       }
     },
@@ -447,7 +447,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Düşük modumu nasıl yükseltirim ve aşırı düşünmeyi (overthinking) nasıl durdururum?", a: "VibeCheckr Mood Reset aracına kafana takılan durumu yazman yeterli. Yapay zeka seni aşağı çeken düşünce döngüsünü tespit eder, net bir gerçeklik kontrolü ve hemen uygulayabileceğin pratik adımlar sunar." },
           { q: "Yapay zeka beni motive mi ediyor yoksa gerçekleri yüzüme mi vuruyor?", a: "İhtiyacına göre ikisini de yapar! Kendine haksızlık ediyorsan seni yükseltir (hype verir); değmeyecek biri için üzülüyorsan seni kendine getirecek o net konuşmayı yapar." },
           { q: "Mood Reset gerçek bir psikolojik terapi midir?", a: "Hayır. Mood Reset günlük stres, ilişki draması ve mod düşüklüğü için eğlenceli ve hızlı bir yapay zeka farkındalık aracıdır; profesyonel terapi yerine geçmez." },
-          { q: "Mood Reset aracı ücretsiz mi?", a: "Evet, hesap açmadan tek tıkla Misafir Girişi yaparak anında 5 ücretsiz jetonla modunu sıfırlayabilirsin." }
+          { q: "Mood Reset aracı ücretsiz mi?", a: "Evet, hesap açmadan tek tıkla Misafir Girişi yaparak anında 4 (Google ile 10) ücretsiz jetonla modunu sıfırlayabilirsin." }
         ]
       }
     }
@@ -477,7 +477,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Can I use Reply Guru as a flirty texting and reply generator or spicy AI rizz response generator?", a: "Yes! Reply Guru works as both a flirty texting and reply generator (including bold, spicy late-night text responses) and a fun playful conversation and comeback generator for Hinge, Tinder, Instagram DM, and iMessage." },
           { q: "Can Reply Guru generate rizz responses from Instagram DM, WhatsApp, or Tinder screenshots?", a: "Yes! Our multimodal AI reads screenshots from any messaging or dating app (iMessage, WhatsApp, Instagram DM, Snapchat, Tinder, Hinge, Bumble) so you don't even have to type out the thread." },
           { q: "Will the other person know I used an AI text generator?", a: "No. Unlike robotic chatbots, Reply Guru writes in natural, modern texting style—short, punchy, and matched to the exact vibe you select." },
-          { q: "Is the AI Rizz & Text Reply Generator free?", a: "Yes! Start immediately with 1-Click Guest Mode (5 free welcome tokens, no sign-up required)." }
+          { q: "Is the AI Rizz & Text Reply Generator free?", a: "Yes! Start immediately with 1-Click Guest Mode (4 free welcome tokens, or 10 with Google, no sign-up required)." }
         ]
       }
     },
@@ -505,7 +505,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Kuru mesajlara ('Aynen', 'Hmm'), görüldü atan birine veya gece mesajlarına ne cevap yazılır?", a: "Reply Guru'ya karşı tarafın mesajını yapıştırıp 'Flörtöz / Rizz' veya 'Toksik / Laf Sokucu' modunu seçtiğinde, hem sohbeti ateşleyecek yüksek çekimli yanıtlar hem de kuru mesajları ve trip atanları ters köşe yapan esprili cevaplar alabilirsin." },
           { q: "Ekran görüntüsünden (screenshot) otomatik mesaj okuyabiliyor mu?", a: "Evet! Mesajları tek tek yazmana gerek kalmadan WhatsApp, Instagram, Tinder, Bumble veya SMS ekran görüntüsünü yükleyerek anında hazır cevap alabilirsin." },
           { q: "Üretilen mesajlar yapay zeka gibi robotik durur mu?", a: "Hayır. Reply Guru resmi ve robotik cümleler yerine günlük mesajlaşma diline, mizaha ve seçtiğin rizz seviyesine uygun doğal yanıtlar üretir." },
-          { q: "Mesaj cevap üretici ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında tanımlanan 5 ücretsiz jetonla hemen kullanabilirsin." }
+          { q: "Mesaj cevap üretici ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında tanımlanan 4 (Google ile 10) ücretsiz jetonla hemen kullanabilirsin." }
         ]
       }
     }
@@ -534,7 +534,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "How do I know if I'm in a situationship, being breadcrumbed, or heading toward a real relationship?", a: "Run your chat screenshots or story through VibeCheckr's free AI Situationship Test & Clarifier. It evaluates effort consistency, date initiation, and emotional availability to score whether they want commitment or are stringing you along." },
           { q: "What are the biggest signs of a dead-end situationship?", a: "Last-minute plans, inconsistent texting, keeping you hidden from friends/social media, avoiding future conversations, and saying 'I'm just going with the flow' after months of dating." },
           { q: "Can the AI tell me how to ask 'what are we' without sounding needy?", a: "Yes! Every Situationship Clarifier reading includes actionable advice on what boundary to set next based on your specific dynamic." },
-          { q: "Is the Situationship Test free online?", a: "Yes, use 1-Click Guest Mode for 5 free instant tokens—no sign-up required." }
+          { q: "Is the Situationship Test free online?", a: "Yes, use 1-Click Guest Mode for 4 free instant tokens (10 with Google)—no sign-up required." }
         ]
       }
     },
@@ -561,7 +561,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Situationship (belirsiz ilişki) içinde miyim yoksa beni ciddi düşünüyor mu nasıl anlarım?", a: "VibeCheckr Situationship Testi aracına mesaj ekran görüntülerini yükle veya sürecinizi anlat. Yapay zeka karşı tarafın çabasını, tutarlılığını ve kaçıngan sinyallerini ölçerek ilişkinin ciddiyete gidip gitmediğini puanlar." },
           { q: "Birinin beni sadece oyaladığının (yedekte / bench'te tuttuğunun) en büyük belirtileri nelerdir?", a: "Son dakika yapılan planlar, sadece gece gelen mesajlar, sosyal medyada veya arkadaş çevresinde gizlenmek ve aylardır sürmesine rağmen 'etiketlere takılmayalım' bahanesi en net situationship işaretleridir." },
           { q: "Yapay zeka bu belirsizlikten çıkmam için ne yapmam gerektiğini de söylüyor mu?", a: "Evet! Analiz sonucunda sadece teşhis koymakla kalmaz, durumuna özel olarak nasıl sınır koyman veya hangi adımı atman gerektiğini de açıklar." },
-          { q: "Situationship testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında 5 ücretsiz jetonla kullanabilirsin." }
+          { q: "Situationship testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi ile hesap açmadan anında 4 (Google ile 10) ücretsiz jetonla kullanabilirsin." }
         ]
       }
     }
@@ -591,7 +591,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Does the AI Soulmate Test generate a soulmate portrait and personality reading?", a: "Yes! From a single selfie, the AI Soulmate Radar generates a vivid written soulmate portrait—describing their aesthetic vibe, personality archetype, zodiac energy, and the exact real-life setting where your paths are most likely to cross." },
           { q: "Does Soulmate Radar tell me which zodiac sign is my best match?", a: "Yes! The AI identifies your top compatible zodiac signs and explains why their elemental energy balances your personality." },
           { q: "Will it predict where I will meet my soulmate?", a: "Each Soulmate Radar reading includes a custom meeting scenario and the exact green flags to watch for so you don't miss them." },
-          { q: "Is the AI Soulmate test free without registration?", a: "Yes, use 1-Click Guest Mode to claim 5 free welcome tokens and reveal your soulmate profile immediately." }
+          { q: "Is the AI Soulmate test free without registration?", a: "Yes, use 1-Click Guest Mode to claim 4 free welcome tokens (or 10 with Google) and reveal your soulmate profile immediately." }
         ]
       }
     },
@@ -619,7 +619,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Yapay zeka ruh eşi portresi ve ruh ikizini bulma testi nasıl çalışır?", a: "Fotoğrafını yüklediğinde yapay zeka yüz ifadendeki ve tarzındaki aura frekansını okur; seni en iyi tamamlayacak kişinin görünüm/stil arketipini (detaylı ruh eşi portresi), burç enerjisini ve ruh ikizini nerede bulabileceğini senaryosuyla anlatır." },
           { q: "Müstakbel eşim nasıl biri ve bana en uygun burç eşleşmesi hangisi?", a: "Analiz sonucunda hem görsel enerjine hem de kendi burcuna en yüksek uyum sağlayan burçları, kaderindeki kişinin karakter özelliklerini ve dikkat etmen gereken green flag'leri detaylıca görebilirsin." },
           { q: "Ruh eşimle nerede tanışacağımı tahmin ediyor mu?", a: "Evet, yapay zeka auranın frekansına göre ideal partnerinle hangi ortamda veya senaryoda karşılaşma ihtimalinin yüksek olduğunu açıklar." },
-          { q: "Fotoğraflı ruh eşi testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi yaparak hesap açmadan anında verilen 5 ücretsiz jetonla ruh eşi analizini hemen yapabilirsin." }
+          { q: "Fotoğraflı ruh eşi testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi yaparak hesap açmadan anında verilen 4 (Google ile 10) ücretsiz jetonla ruh eşi analizini hemen yapabilirsin." }
         ]
       }
     }
@@ -648,7 +648,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "How do I get a free AI Hinge, Tinder, or Bumble profile review?", a: "Upload a screenshot of your dating profile to VibeCheckr's Profile Autopsy in Self Audit Mode. Our AI rates your dating profile from 0–100, pinpoints which photos or Hinge prompts are giving people the 'ick', and gives you exact fixes." },
           { q: "Can I use AI to analyze someone else's dating or Instagram profile for red flags?", a: "Yes! Switch to Detective Mode and upload screenshots of your crush's, match's, or ex's profile. The AI decodes their subtext, ego level, and hidden red flags before you go on a date." },
           { q: "Which apps work with Profile Autopsy?", a: "It works with screenshots from Tinder, Hinge, Bumble, Instagram, TikTok, X (Twitter), and BeReal." },
-          { q: "Is the AI dating profile review free?", a: "Yes, start immediately with 1-Click Guest Mode (5 free welcome tokens, no sign-up required)." }
+          { q: "Is the AI dating profile review free?", a: "Yes, start immediately with 1-Click Guest Mode (4 free welcome tokens, or 10 with Google, no sign-up required)." }
         ]
       }
     },
@@ -731,7 +731,7 @@ export const featureSeoData: Record<string, any> = {
           { q: "Bir kişinin fotoğrafından veya mesajlarından toksik (red flag) ya da narsist olduğu nasıl anlaşılır?", a: "VibeCheckr Toksik İlişki & Red Flag Testi aracına fotoğraf veya sohbet ekran görüntüsü yüklediğinde yapay zeka; yüz/duruş enerjisini ve mesajlardaki manipülatif kalıpları tarayarak 0–100 arası Toksiklik Skoru ve Red Flag listesi çıkarır." },
           { q: "Mesaj ekran görüntüsünden gaslighting ve love bombing mi gerçek sevgi mi anlaşılır mı?", a: "Evet! Yapay zeka; suçu sana çevirme, duygularını küçümseme ('çok abartıyorsun'), love bombing ve gelecek vaadiyle oyalama (future faking) gibi toksik kalıpları anında yakalar." },
           { q: "Sadece eski sevgili için mi yoksa yeni flörtler için de kullanılır mı?", a: "İkisi için de kullanılır! Yeni tanıştığın bir flörtün veya mevcut ilişkinde yaşadığın bir tartışmanın ne kadar sağlıklı olduğunu ölçmek için de idealdir." },
-          { q: "Toksik ilişki ve red flag testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi yaparak hesap açmadan anında 5 ücretsiz jetonla kullanabilirsin." }
+          { q: "Toksik ilişki ve red flag testi ücretsiz mi?", a: "Evet, tek tıkla Misafir Girişi yaparak hesap açmadan anında 4 (Google ile 10) ücretsiz jetonla kullanabilirsin." }
         ]
       }
     }

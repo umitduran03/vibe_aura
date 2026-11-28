@@ -6,6 +6,7 @@ import { useAppStore, type AnalysisMode } from "@/store/useAppStore";
 import { hapticLight } from "@/lib/haptics";
 import PremiumExtras from "@/components/PremiumExtras";
 import { useT } from "@/hooks/useT";
+import { SOLO_TOKEN_COST, DUO_TOKEN_COST } from "@/lib/economy";
 
 export default function ModeSelector() {
   const mode = useAppStore((s) => s.analysisMode);
@@ -59,7 +60,7 @@ export default function ModeSelector() {
             </div>
             
             <div className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-white/90 border border-white/10 backdrop-blur-md">
-              ✦ 1
+              ✦ {SOLO_TOKEN_COST}
             </div>
           </div>
 
@@ -98,7 +99,7 @@ export default function ModeSelector() {
             </div>
 
             <div className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-white/90 border border-white/10 backdrop-blur-md">
-              ✦ 3
+              ✦ {DUO_TOKEN_COST}
             </div>
           </div>
 

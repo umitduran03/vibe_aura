@@ -15,6 +15,7 @@ import Image from "next/image";
 import { WaveLogoIcon } from "@/components/ui/WaveLogoIcon";
 import { ZodiacIcon } from "@/components/ZodiacIcon";
 import { getApiUrl } from "@/lib/api";
+import { SOLO_TOKEN_COST, buildShareUrl } from "@/lib/economy";
 import { useRouter } from "next/navigation";
 
 function AnimatedCounter({ target, duration = 2 }: { target: number; duration?: number }) {
@@ -44,9 +45,14 @@ function AnimatedCounter({ target, duration = 2 }: { target: number; duration?: 
 
 export default function ResultCard() {
   const resetWizard = useAppStore((s) => s.resetWizard);
+  const tryAgain = useAppStore((s) => s.tryAgain);
   const auraResult = useAppStore((s) => s.auraResult);
   const zodiacId = useAppStore((s) => s.userData.zodiac);
-  const setTokenModalOpen = useAppStore((s) => s.setTokenModalOpen);
+  const tokenBalance = useAppStore((s) => s.tokenBalance);
+  const vipExpiry = useAppStore((s) => s.vipExpiry);
+  const openTokenModal = useAppStore((s) => s.openTokenModal);
+  const triggerUnlockAnalysis = useAppStore((s) => s.triggerUnlockAnalysis);
+  const userId = useAppStore((s) => s.userId);
   const locale = useAppStore((s) => s.locale);
   const [isExporting, setIsExporting] = useState(false);
   const t = useT();
@@ -155,7 +161,10 @@ export default function ResultCard() {
           shareStartTimeRef.current = Date.now();
           await navigator.share({
             title: t.resultShareTitle.replace("{name}", auraResult.aura_name),
-            text: t.resultShareText.replace("{score}", auraResult.aura_score.toString()).replace("{name}", auraResult.aura_name),
+            text: t.resultShareText
+              .replace("{score}", auraResult.aura_score.toString())
+              .replace("{name}", auraResult.aura_name)
+              .replace(/thevibecheckr\.com/g, buildShareUrl(userId)),
             files: [file],
           });
         } catch (shareErr: any) {
@@ -184,7 +193,7 @@ export default function ResultCard() {
     } finally {
       setIsExporting(false);
     }
-  }, [auraResult, isExporting, downloadBlob]);
+  }, [auraResult, isExporting, downloadBlob, userId]);
 
   if (!auraResult) return null;
 
@@ -198,6 +207,20 @@ export default function ResultCard() {
   const handleReset = () => {
     hapticLight();
     resetWizard();
+  };
+
+  const handleUnlockClick = () => {
+    hapticMedium();
+    const isVip = vipExpiry ? new Date(vipExpiry) > new Date() : false;
+    if (isVip || tokenBalance >= SOLO_TOKEN_COST) {
+      if (zodiacId) {
+        triggerUnlockAnalysis();
+      } else {
+        tryAgain();
+      }
+      return;
+    }
+    openTokenModal("gate");
   };
 
   const renderTextWithBlurs = (text: string) => {
@@ -219,7 +242,7 @@ export default function ResultCard() {
         return (
           <span
             key={index}
-            onClick={() => setTokenModalOpen(true)}
+            onClick={handleUnlockClick}
             className="blur-[6px] select-none cursor-pointer opacity-70 transition-opacity hover:opacity-100"
             style={{ textShadow: "0 0 10px rgba(255,255,255,0.5)" }}
           >
@@ -378,7 +401,7 @@ export default function ResultCard() {
         >
           {auraResult.isUnlocked === false && (
             <m.button
-              onClick={() => setTokenModalOpen(true)}
+              onClick={handleUnlockClick}
               whileTap={{ scale: 0.98 }}
               whileHover={{ y: -2 }}
               className="group relative w-full flex items-center justify-center gap-2.5 rounded-2xl px-8 py-[18px] cursor-pointer transition-all duration-500 active:scale-95 overflow-hidden"

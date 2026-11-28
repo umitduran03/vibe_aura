@@ -33,6 +33,14 @@ import { useAppStore } from "@/store/useAppStore";
 import { useStreakStore } from "@/store/useStreakStore";
 import { auth } from "@/lib/firebase";
 import { useT } from "@/hooks/useT";
+import {
+  AUTH_INITIAL_TOKENS,
+  DUO_TOKEN_COST,
+  GUEST_INITIAL_TOKENS,
+  REFERRAL_REWARD_TOKENS,
+  SOLO_TOKEN_COST,
+  captureReferralFromUrl,
+} from "@/lib/economy";
 
 const PENDING_FEATURE_KEY = "vibecheckr_pending_feature";
 const PENDING_FEATURE_TTL_MS = 15 * 60 * 1000;
@@ -160,6 +168,9 @@ export default function HomeClient() {
     const pathLocale = window.location.pathname.startsWith("/tr") ? "tr" : "en";
     setLocale(pathLocale);
 
+    // ÖNCE referral parametresini (?ref=uid) yakala (replaceState'ten önce!)
+    captureReferralFromUrl();
+
     // Deep linking for SEO feature pages
     const params = new URLSearchParams(window.location.search);
     const feature = params.get("feature");
@@ -195,6 +206,7 @@ export default function HomeClient() {
 
   // Extras
   const extrasAnalysisTrigger = useAppStore((s) => s.extrasAnalysisTrigger);
+  const unlockAnalysisTrigger = useAppStore((s) => s.unlockAnalysisTrigger);
   const extrasType = useAppStore((s) => s.extrasType);
   const extrasFormData = useAppStore((s) => s.extrasFormData);
   const setExtrasResult = useAppStore((s) => s.setExtrasResult);
@@ -202,6 +214,15 @@ export default function HomeClient() {
 
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const t = useT();
+
+  // Aktif toast bildirimlerini her koşulda 4 sn sonra güvenle kapat
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => {
+      setToast(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   // Splash → Onboarding after 1.8 seconds
   // Splash gösterilirken ağır chunk'ları arka planda indir (prefetch)
@@ -230,6 +251,9 @@ export default function HomeClient() {
 
   const isConnecting = useAppStore((s) => s.isConnecting);
   const isAuthSettling = useAppStore((s) => s.isAuthSettling);
+  const isGuest = useAppStore((s) => s.isGuest);
+  const rewardToastMessage = useAppStore((s) => s.rewardToastMessage);
+  const setRewardToastMessage = useAppStore((s) => s.setRewardToastMessage);
   const [prevIsConnecting, setPrevIsConnecting] = useState(false);
 
   // Auth Guard & Deep Link (?feature=...) Yönlendiricisi:
@@ -264,11 +288,32 @@ export default function HomeClient() {
   // Login Success Toast — ONLY after isConnecting becomes false
   useEffect(() => {
     if (prevIsConnecting && !isConnecting && userId) {
-      setToast({ message: t.toastWelcome, type: "success" });
-      setTimeout(() => setToast(null), 4000);
+      const welcomeCount = isGuest ? GUEST_INITIAL_TOKENS : AUTH_INITIAL_TOKENS;
+      setToast({
+        message: t.toastWelcome.replace("{count}", String(welcomeCount)),
+        type: "success",
+      });
     }
     setPrevIsConnecting(isConnecting);
-  }, [isConnecting, prevIsConnecting, userId]);
+  }, [isConnecting, prevIsConnecting, userId, isGuest, t.toastWelcome]);
+
+  // Referral & Streak Milestone Reward Toast
+  useEffect(() => {
+    if (!rewardToastMessage) return;
+    let formatted = "";
+    if (rewardToastMessage.startsWith("referral:")) {
+      const count = rewardToastMessage.split(":")[1] || String(REFERRAL_REWARD_TOKENS);
+      formatted = t.referralRewardToast.replace("{count}", count);
+    } else if (rewardToastMessage.startsWith("streak:")) {
+      const [, days = "", count = ""] = rewardToastMessage.split(":");
+      const formattedDays = days.split(",").filter(Boolean).join(", ");
+      formatted = t.streakRewardToast.replace("{days}", formattedDays).replace("{count}", count);
+    }
+    setRewardToastMessage(null);
+    if (formatted) {
+      setToast({ message: formatted, type: "success" });
+    }
+  }, [rewardToastMessage, setRewardToastMessage, t.referralRewardToast, t.streakRewardToast]);
 
   // Redirect ile misafir hesabı Google/Apple'a bağlandığında bilgilendirme toast'ı göster
   useEffect(() => {
@@ -283,13 +328,11 @@ export default function HomeClient() {
           message: parsed.awarded > 0 ? t.settingsLinkRewardSuccess : t.settingsLinkSuccessNoBonus,
           type: "success",
         });
-        setTimeout(() => setToast(null), 4500);
       } else if (parsed?.status === "switched") {
         setToast({
           message: t.settingsLinkSwitchedNotice,
           type: "success",
         });
-        setTimeout(() => setToast(null), 4500);
       }
     } catch (_) {
       // ignore
@@ -337,7 +380,6 @@ export default function HomeClient() {
         } else {
           setToast({ message: t.toastServerBusy, type: "error" });
         }
-        setTimeout(() => setToast(null), 4000);
         useAppStore.getState().resetWizard();
       } finally {
         setIsAnalyzing(false);
@@ -350,7 +392,7 @@ export default function HomeClient() {
 
   const handleWizardComplete = async () => {
     // ===== DYNAMIC PRICING =====
-    const tokenCost = analysisMode === "duo" ? 3 : 1;
+    const tokenCost = analysisMode === "duo" ? DUO_TOKEN_COST : SOLO_TOKEN_COST;
     const vipExpiry = useAppStore.getState().vipExpiry;
     const isVipActive = vipExpiry ? new Date(vipExpiry) > new Date() : false;
 
@@ -371,24 +413,22 @@ export default function HomeClient() {
         const { analyzeDuo, saveDuoSession } = await import("@/lib/services");
         const result = await analyzeDuo(userId, duoPerson1, duoPerson2, duoRelationType, duoMagicText, locale);
         
-        // Bellekteki fotoğrafları temizle
-        updateDuoPerson1({ photoBase64: null });
-        updateDuoPerson2({ photoBase64: null });
-        
-        // Firestore'a kaydet (userId eklenerek) - Sadece analiz KİLİTLİ DEĞİLSE
+        // Analiz kilidi açıldıysa bellekteki fotoğrafları temizle, Firestore'a kaydet ve seriyi ilerlet
         if (result.isUnlocked !== false) {
+          updateDuoPerson1({ photoBase64: null });
+          updateDuoPerson2({ photoBase64: null });
           try {
             await saveDuoSession(userId, duoPerson1, duoPerson2, duoRelationType, duoMagicText, result);
           } catch (firestoreErr) {
             console.error("Database Error:", firestoreErr);
           }
+          useStreakStore.getState().triggerAnalysis();
         }
 
         // ===== TOKEN DEDUCTION: ARTIK BACKEND'DE (route.ts) YAPILIYOR =====
         // Token düşürme işlemi /api/analyze içinde başarılı olursa yapılıyor.
         
         setDuoResult(result);
-        useStreakStore.getState().triggerAnalysis();
         setScreen("result");
 
       } else {
@@ -400,23 +440,21 @@ export default function HomeClient() {
         const { analyzeAura, saveAuraSession } = await import("@/lib/services");
         const result = await analyzeAura({ userId, ...userData, photoUrl, soloScenario, locale });
         
-        // Bellekteki ağırlığı hemen temizle
-        setPhotoUrl(null);
-        
-        // Firestore'a kaydet (userId + photoBase64 eklenerek) - Sadece analiz KİLİTLİ DEĞİLSE
+        // Analiz kilidi açıldıysa bellekteki fotoğrafı temizle, Firestore'a kaydet ve seriyi ilerlet
         if (result.isUnlocked !== false) {
+          setPhotoUrl(null);
           try {
             await saveAuraSession(userId, userData, capturedPhoto, result);
           } catch (firestoreErr) {
             console.error("Database Error:", firestoreErr);
           }
+          useStreakStore.getState().triggerAnalysis();
         }
 
         // ===== TOKEN DEDUCTION: ARTIK BACKEND'DE (route.ts) YAPILIYOR =====
         // Token düşürme işlemi /api/analyze içinde başarılı olursa yapılıyor.
 
         setAuraResult(result);
-        useStreakStore.getState().triggerAnalysis();
         setScreen("result");
       }
     } catch (err: any) {
@@ -429,8 +467,6 @@ export default function HomeClient() {
         setToast({ message: t.toastServerBusy, type: "error" });
       }
       
-      setTimeout(() => setToast(null), 4000);
-      
       // Kullanıcıyı tamamen en başa (ana sayfaya) güvenle döndür
       useAppStore.getState().resetWizard();
       // Analiz başarısız olursa jeton düşMEZ — kullanıcı korunur
@@ -438,6 +474,13 @@ export default function HomeClient() {
       setIsAnalyzing(false);
     }
   };
+
+  // Teaser sonuç ekranında jeton tamamlanıp "Tüm Analizi Aç" tıklandığında tam analizi çalıştır
+  useEffect(() => {
+    if (unlockAnalysisTrigger === 0) return;
+    void handleWizardComplete();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unlockAnalysisTrigger]);
 
   return (
     <AuthProvider>
@@ -489,17 +532,19 @@ export default function HomeClient() {
           <AnimatePresence>
             {toast && (
               <m.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 30 }}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[360px]"
+                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 20, scale: 0.96 }}
+                onClick={() => setToast(null)}
+                role="status"
+                className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[130] w-[90%] max-w-[380px] cursor-pointer"
               >
-                <div className={`glass-panel border p-4 rounded-2xl flex items-center gap-3 w-full shadow-lg ${
+                <div className={`border p-4 rounded-2xl flex items-center gap-3 w-full backdrop-blur-xl shadow-2xl ${
                   toast.type === "success" 
-                    ? "border-emerald-500/30 bg-emerald-500/10 shadow-emerald-500/20" 
-                    : "border-red-500/30 bg-red-500/10 shadow-red-500/20"
+                    ? "border-emerald-500/40 bg-[#0b1612]/95 shadow-emerald-950/60" 
+                    : "border-red-500/40 bg-[#190b0e]/95 shadow-red-950/60"
                 }`}>
-                  <div className={`p-2 rounded-full ${
+                  <div className={`p-2 rounded-full shrink-0 ${
                     toast.type === "success" ? "bg-emerald-500/20 text-emerald-400" : "bg-red-500/20 text-red-400"
                   }`}>
                     {toast.type === "success" ? (
@@ -509,10 +554,21 @@ export default function HomeClient() {
                     )}
                   </div>
                   <p className={`text-[14px] font-medium leading-snug flex-1 ${
-                    toast.type === "success" ? "text-emerald-100" : "text-red-100"
+                    toast.type === "success" ? "text-emerald-50" : "text-red-50"
                   }`}>
                     {toast.message}
                   </p>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setToast(null);
+                    }}
+                    className="p-1 rounded-lg text-white/40 hover:text-white/80 hover:bg-white/10 transition-colors shrink-0"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
                 </div>
               </m.div>
             )}

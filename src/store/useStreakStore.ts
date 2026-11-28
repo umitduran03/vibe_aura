@@ -2,6 +2,9 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { auth, db } from "@/lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
+import { getApiUrl } from "@/lib/api";
+import { STREAK_MILESTONE_DAYS } from "@/lib/economy";
+import { useAppStore } from "@/store/useAppStore";
 
 export interface StreakState {
   streakCount: number;
@@ -21,7 +24,7 @@ export interface StreakState {
 }
 
 // Helper to sync to firebase
-const syncToFirebase = async (data: Partial<StreakState>) => {
+const syncToFirebase = async (data: Partial<StreakState>): Promise<void> => {
   const uid = auth.currentUser?.uid;
   if (!uid) return;
   try {
@@ -36,6 +39,46 @@ const syncToFirebase = async (data: Partial<StreakState>) => {
     }
   } catch (err) {
     console.error("Streak sync error:", err);
+  }
+};
+
+let isClaimingMilestone = false;
+
+const checkAndClaimStreakMilestone = async (newStreakCount: number): Promise<void> => {
+  if (isClaimingMilestone) return;
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const claimed = useAppStore.getState().claimedStreakMilestones;
+  const hasEligible = STREAK_MILESTONE_DAYS.some(
+    (day) => newStreakCount >= day && !claimed.includes(day)
+  );
+  if (!hasEligible) return;
+
+  isClaimingMilestone = true;
+  try {
+    const idToken = await user.getIdToken();
+    const res = await fetch(getApiUrl("/api/streak/claim-milestone"), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => ({}));
+    if (Array.isArray(data?.claimedStreakMilestones)) {
+      useAppStore.getState().setClaimedStreakMilestones(data.claimedStreakMilestones);
+    } else if (Array.isArray(data?.milestones) && data.milestones.length > 0) {
+      const merged = Array.from(new Set([...useAppStore.getState().claimedStreakMilestones, ...data.milestones]));
+      useAppStore.getState().setClaimedStreakMilestones(merged);
+    }
+    if (typeof data?.rewarded === "number" && data.rewarded > 0 && Array.isArray(data?.milestones)) {
+      useAppStore
+        .getState()
+        .setRewardToastMessage(`streak:${data.milestones.join(",")}:${data.rewarded}`);
+    }
+  } catch (err) {
+    console.warn("[Streak] Milestone claim failed (non-blocking):", err);
+  } finally {
+    isClaimingMilestone = false;
   }
 };
 
@@ -73,12 +116,13 @@ export const useStreakStore = create<StreakState>()(
           // First time ever
           const newState = { streakCount: 1, lastAnalysisDate: todayStr };
           set(newState);
-          syncToFirebase(newState);
+          void syncToFirebase(newState);
           return;
         }
 
         if (lastAnalysisDate === todayStr) {
-          // Already triggered today, do nothing
+          // Already triggered today, check if any milestone wasn't claimed yet
+          void checkAndClaimStreakMilestone(streakCount);
           return;
         }
 
@@ -93,9 +137,10 @@ export const useStreakStore = create<StreakState>()(
 
         if (diffDays === 1) {
           // Dün girmiş, seriyi uzat
-          const newState = { streakCount: streakCount + 1, lastAnalysisDate: todayStr };
+          const newStreak = streakCount + 1;
+          const newState = { streakCount: newStreak, lastAnalysisDate: todayStr };
           set(newState);
-          syncToFirebase(newState);
+          void syncToFirebase(newState).then(() => checkAndClaimStreakMilestone(newStreak));
         } else if (diffDays > 1) {
           // Seri bozulmuş!
           // Sadece eğer eski streak > 1 ise kurtarmaya değecek bir şey vardır.
@@ -105,12 +150,12 @@ export const useStreakStore = create<StreakState>()(
               isRecoveryModalOpen: true,
             };
             set(newState);
-            syncToFirebase(newState);
+            void syncToFirebase(newState);
           } else {
             // Eğer streak zaten 0 veya 1 ise kurtarma sormaya gerek yok, direkt sıfırla başlat.
             const newState = { streakCount: 1, lastAnalysisDate: todayStr, lostStreakCount: 0 };
             set(newState);
-            syncToFirebase(newState);
+            void syncToFirebase(newState);
           }
         }
       },
@@ -118,14 +163,15 @@ export const useStreakStore = create<StreakState>()(
       recoverStreak: () => {
         const { lostStreakCount } = get();
         const todayStr = new Date().toISOString().split("T")[0];
+        const recoveredStreak = lostStreakCount + 1;
         const newState = { 
-          streakCount: lostStreakCount + 1, // Kurtarıldı ve bugünün puanı eklendi
+          streakCount: recoveredStreak, // Kurtarıldı ve bugünün puanı eklendi
           lastAnalysisDate: todayStr,
           lostStreakCount: 0,
           isRecoveryModalOpen: false
         };
         set(newState);
-        syncToFirebase(newState);
+        void syncToFirebase(newState).then(() => checkAndClaimStreakMilestone(recoveredStreak));
       },
 
       declineRecovery: () => {
@@ -137,7 +183,7 @@ export const useStreakStore = create<StreakState>()(
           isRecoveryModalOpen: false
         };
         set(newState);
-        syncToFirebase(newState);
+        void syncToFirebase(newState);
       },
 
       openRecoveryModal: () => set({ isRecoveryModalOpen: true }),

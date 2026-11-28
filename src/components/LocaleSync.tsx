@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
+import { captureReferralFromUrl } from "@/lib/economy";
 
 /**
  * URL path'inden locale'yi okuyup Zustand store'a yazar.
@@ -17,6 +18,7 @@ export default function LocaleSync({ lang }: { lang: string }) {
 
   useEffect(() => {
     setLocale(validLocale);
+    captureReferralFromUrl();
   }, [validLocale, setLocale]);
 
   return null;
