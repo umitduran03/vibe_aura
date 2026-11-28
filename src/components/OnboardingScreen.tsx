@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { m, AnimatePresence } from "framer-motion";
-import { Sparkles, ExternalLink, Loader2, ArrowRight, UserRound } from "lucide-react";
+import { Sparkles, ExternalLink, Loader2, ArrowRight, UserRound, ChevronDown } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { signInWithGoogle, signInWithApple, signInAsGuest, acceptTerms } from "@/lib/auth";
 import { hapticLight, hapticMedium, hapticHeavy } from "@/lib/haptics";
 import Image from "next/image";
+import Link from "next/link";
 
 import { useT } from "@/hooks/useT";
 
@@ -33,6 +34,7 @@ export default function OnboardingScreen() {
   const [hasPendingFeature, setHasPendingFeature] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isNativeIOS, setIsNativeIOS] = useState(false);
+  const [isNativeApp, setIsNativeApp] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -54,11 +56,14 @@ export default function OnboardingScreen() {
     }
   }, []);
 
-  // Detect native iOS for Apple Sign-In requirement
+  // Detect native mobile platforms (Capacitor) & iOS for Apple Sign-In requirement
   useEffect(() => {
     import("@capacitor/core").then(({ Capacitor }) => {
-      if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios") {
-        setIsNativeIOS(true);
+      if (Capacitor.isNativePlatform()) {
+        setIsNativeApp(true);
+        if (Capacitor.getPlatform() === "ios") {
+          setIsNativeIOS(true);
+        }
       }
     }).catch(() => {});
   }, []);
@@ -175,7 +180,7 @@ export default function OnboardingScreen() {
   if (userId && hasAcceptedTerms === true) return null;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-transparent w-full overflow-hidden relative">
+    <div className={`${view === "landing" && !isNativeApp ? "min-h-[85dvh] pt-8 pb-6" : "min-h-screen"} flex flex-col items-center justify-center p-4 bg-transparent w-full overflow-hidden relative`}>
       <AnimatePresence mode="wait">
         {/* ═══ LANDING VIEW ═══ */}
         {view === "landing" && (
@@ -301,6 +306,47 @@ export default function OnboardingScreen() {
                 </button>
               ))}
             </div>
+
+            {/* Web Discovery Cue — Araçlara, Rehberlere & Kurumsal Sayfalara Hızlı Erişim */}
+            {!isNativeApp && (
+              <div className="mt-6 flex flex-col items-center gap-2.5 w-full">
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticLight();
+                    document.getElementById("vibe-seo-hub")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-[11px] font-medium text-white/65 hover:text-white transition-colors cursor-pointer"
+                >
+                  <span>{locale === "tr" ? "13 YZ Aracı ve 30 Rehberi Keşfet" : "Explore 13 AI Tools & 30 Guides"}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-purple-300" />
+                </button>
+                <nav
+                  aria-label={locale === "tr" ? "Hızlı Bağlantılar" : "Quick Links"}
+                  className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/35"
+                >
+                  <Link href={`/${locale}/trends`} className="hover:text-white/75 transition-colors">
+                    {locale === "tr" ? "Rehberler" : "Trends"}
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href={`/${locale}/vibe-dictionary`} className="hover:text-white/75 transition-colors">
+                    {locale === "tr" ? "Sözlük" : "Dictionary"}
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href={`/${locale}/about`} className="hover:text-white/75 transition-colors">
+                    {locale === "tr" ? "Hakkımızda" : "About"}
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href={`/${locale}/contact`} className="hover:text-white/75 transition-colors">
+                    {locale === "tr" ? "İletişim" : "Contact"}
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href={`/${locale}/privacy`} className="hover:text-white/75 transition-colors">
+                    {locale === "tr" ? "Gizlilik" : "Privacy"}
+                  </Link>
+                </nav>
+              </div>
+            )}
           </m.div>
         )}
 

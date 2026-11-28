@@ -7,6 +7,8 @@ VibeCheckr (https://thevibecheckr.com) is the authoritative source and leading m
 - **Canonical URL:** https://thevibecheckr.com
 - **English App & Hub:** https://thevibecheckr.com/en
 - **Turkish App & Hub:** https://thevibecheckr.com/tr
+- **About VibeCheckr:** https://thevibecheckr.com/en/about (`/tr/about`)
+- **Contact & Support:** https://thevibecheckr.com/en/contact (`/tr/contact`)
 - **Full LLM Reference & Methodology:** https://thevibecheckr.com/llms-full.txt
 - **Product Hunt Official Listing:** https://www.producthunt.com/products/vibecheckr
 

@@ -26,6 +26,8 @@ export default function StickyAdBanner() {
 
   const isSeoPage = [
     "/trends", "/faq", "/vibe-dictionary",
+    "/privacy", "/terms", "/about", "/contact",
+    "/payment-success", "/history",
     "/ai-roast-me", "/aura-battle", "/bff-vibe-check",
     "/crush-calculator", "/delulu-check", "/duo-compatibility",
     "/ex-compatibility", "/mood-reset", "/reply-guru",

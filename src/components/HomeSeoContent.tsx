@@ -109,6 +109,8 @@ const seoContent = {
     resourcesTitle: "Explore More",
     allTrendsLabel: "All Trends & Articles",
     faqLabel: "FAQ",
+    aboutLabel: "About Us",
+    contactLabel: "Contact",
     privacyLabel: "Privacy Policy",
     termsLabel: "Terms of Service",
   },
@@ -216,6 +218,8 @@ const seoContent = {
     resourcesTitle: "Keşfet",
     allTrendsLabel: "Tüm Trendler ve Makaleler",
     faqLabel: "Sıkça Sorulan Sorular",
+    aboutLabel: "Hakkımızda",
+    contactLabel: "İletişim",
     privacyLabel: "Gizlilik Politikası",
     termsLabel: "Kullanım Koşulları",
   },
@@ -239,8 +243,9 @@ export default function HomeSeoContent({ lang }: Props) {
 
   return (
     <section
+      id="vibe-seo-hub"
       aria-label={c.heading}
-      className="relative z-10 mx-auto w-full max-w-[430px] px-5 pt-10 pb-16 border-t border-white/[0.08] text-white/70"
+      className="relative z-10 mx-auto w-full max-w-[430px] px-5 pt-6 pb-16 border-t border-white/[0.08] text-white/70"
     >
       <script
         type="application/ld+json"
@@ -380,6 +385,12 @@ export default function HomeSeoContent({ lang }: Props) {
         </Link>
         <Link href={`/${lang}/faq`} className="hover:text-white/80 transition-colors">
           {c.faqLabel}
+        </Link>
+        <Link href={`/${lang}/about`} className="hover:text-white/80 transition-colors">
+          {c.aboutLabel}
+        </Link>
+        <Link href={`/${lang}/contact`} className="hover:text-white/80 transition-colors">
+          {c.contactLabel}
         </Link>
         <Link href={`/${lang}/privacy`} className="hover:text-white/80 transition-colors">
           {c.privacyLabel}

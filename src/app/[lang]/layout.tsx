@@ -312,10 +312,10 @@ export default async function LocaleLayout({ children, params }: Props) {
             `,
           }}
         />
-        {/* Google AdSense — İlk kullanıcı etkileşiminde veya sayfa yüklendikten 3.5 sn sonra enjekte edilir (data-nscript uyarısı olmadan ve ilk açılış TBT'sini koruyarak). */}
+        {/* Google AdSense — Yalnızca zengin SEO/içerik sayfalarında yüklenir; ana sayfa (splash/onboarding/uygulama içi), ödeme ve yasal sayfalarda AdBannerController yönetir. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var loaded=false;function loadAds(){if(loaded)return;loaded=true;['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.removeEventListener(e,loadAds);});var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4394628220494584';document.head.appendChild(s);}['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.addEventListener(e,loadAds,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(loadAds,3500);},{once:true});})();`,
+            __html: `(function(){try{var p=location.pathname.replace(/\\/+$/,"");if(!p||p==="/en"||p==="/tr")return;var blocked=["/privacy","/terms","/about","/contact","/payment-success","/history"];for(var i=0;i<blocked.length;i++){var b=blocked[i];if(p==="/en"+b||p==="/tr"+b||p.indexOf("/en"+b+"/")===0||p.indexOf("/tr"+b+"/")===0)return;}var loaded=false;function loadAds(){if(loaded)return;loaded=true;['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.removeEventListener(e,loadAds);});if(document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]'))return;var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4394628220494584';document.head.appendChild(s);}['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.addEventListener(e,loadAds,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(loadAds,3500);},{once:true});}catch(e){}})();`,
           }}
         />
         {/* GLOBAL PRE-LOADER: Orijinal Neon V Wave */}

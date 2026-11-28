@@ -17,6 +17,8 @@ const strings = {
     vibeDictionary: "Vibe Dictionary",
     faq: "FAQ",
     topReads: "Top Reads",
+    aboutUs: "About Us",
+    contactUs: "Contact",
     privacyPolicy: "Privacy Policy",
     termsOfService: "Terms of Service",
     copyright: "© {year} VibeCheckr AI. All rights reserved. Not actual medical or psychological advice.",
@@ -43,6 +45,8 @@ const strings = {
     vibeDictionary: "Vibe Sözlüğü",
     faq: "SSS",
     topReads: "Öne Çıkanlar",
+    aboutUs: "Hakkımızda",
+    contactUs: "İletişim",
     privacyPolicy: "Gizlilik Politikası",
     termsOfService: "Kullanım Koşulları",
     copyright: "© {year} VibeCheckr AI. Tüm hakları saklıdır. Gerçek tıbbi veya psikolojik tavsiye değildir.",
@@ -268,6 +272,16 @@ export default function SeoFooter() {
         <div className="md:col-span-1 space-y-4">
           <h4 className="text-white font-bold tracking-wide uppercase text-xs opacity-50">{s.legal}</h4>
           <ul className="space-y-3">
+            <li>
+              <Link href={`/${locale}/about`} className="text-white/70 hover:text-white transition-colors text-sm">
+                {s.aboutUs}
+              </Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/contact`} className="text-white/70 hover:text-white transition-colors text-sm">
+                {s.contactUs}
+              </Link>
+            </li>
             <li>
               <Link href={`/${locale}/privacy`} className="text-white/70 hover:text-white transition-colors text-sm">
                 {s.privacyPolicy}

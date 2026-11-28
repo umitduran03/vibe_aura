@@ -485,7 +485,7 @@ export default function HomeClient() {
   return (
     <AuthProvider>
       <LazyMotion features={loadFeatures}>
-        <main className="relative mx-auto w-full max-w-[430px] min-h-dvh overflow-hidden flex flex-col">
+        <main className={`relative mx-auto w-full max-w-[430px] overflow-hidden flex flex-col ${screen === "onboarding" ? "min-h-[85dvh]" : "min-h-dvh"}`}>
           <OnboardingBanner />
           <WelcomeTour />
           <AnimatePresence

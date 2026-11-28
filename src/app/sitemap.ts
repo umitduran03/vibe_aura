@@ -8,7 +8,7 @@ const baseUrl = "https://thevibecheckr.com";
 const tier1Routes = ["/delulu-check","/vibe-dictionary","/aura-battle","/profile-autopsy","/toxic-ex-scanner","/ai-roast-me","/reply-guru","/soulmate-radar","/duo-compatibility"];
 const tier2Routes = ["/situationship-clarifier","/crush-calculator","/ex-compatibility","/bff-vibe-check","/mood-reset"];
 const tier3Routes: string[] = [];
-const utilityRoutes = ["/faq"];
+const utilityRoutes = ["/faq", "/about", "/contact"];
 const legalRoutes = ["/privacy", "/terms"];
 
 const topTierTrends = ["what-is-a-vibe-check","what-is-an-ick","are-you-delulu","am-i-being-gaslighted","what-is-limerence","mixed-signals-or-delulu","what-is-rizz","situationship-vs-relationship","what-are-aura-points","biggest-dating-red-flags-2026","gen-z-dating-terms-2026","aura-battle-who-is-cooler","fix-negative-aura-mood","how-to-stop-overthinking-texts","ai-photo-personality-test","zodiac-signs-red-flags"];
