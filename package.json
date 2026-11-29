@@ -7,7 +7,8 @@
     "build": "next build",
     "build:mobile": "node scripts/build-mobile.js",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seo:indexnow": "node scripts/submit-indexnow.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.0.0",
