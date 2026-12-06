@@ -360,6 +360,17 @@ async function _executeAccountDeletion(user: User): Promise<void> {
       });
     }
 
+    // Hesap silme kaydını sunucuya kalıcı olarak işle (hem Google/Apple hem Guest için)
+    try {
+      const idToken = await user.getIdToken();
+      await fetch(getApiUrl("/api/account/log-deletion"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+    } catch (logErr) {
+      console.warn("[deleteAccount] log-deletion failed (non-blocking):", logErr);
+    }
+
     await deleteDoc(userRef);
   } catch (err) {
     console.warn("[deleteAccount] Pre-deletion snapshot failed (non-blocking):", err);
@@ -445,6 +456,7 @@ export async function ensureUserDoc(user: User): Promise<number> {
         {
           displayName: guestName,
           isGuest: true,
+          authProvider: "guest",
           lastLoginAt: serverTimestamp(),
         },
         { merge: true }
@@ -465,6 +477,7 @@ export async function ensureUserDoc(user: User): Promise<number> {
       email: null,
       photoURL: null,
       isGuest: true,
+      authProvider: "guest",
       token_balance: GUEST_INITIAL_TOKENS,
       streakCount: 0,
       lastAnalysisDate: null,
@@ -491,6 +504,12 @@ export async function ensureUserDoc(user: User): Promise<number> {
     email: linkedProvider?.email || user.email || null,
     photoURL: linkedProvider?.photoURL || user.photoURL || null,
     isGuest: false,
+    authProvider:
+      linkedProvider?.providerId === "apple.com"
+        ? "apple"
+        : linkedProvider?.providerId === "google.com"
+          ? "google"
+          : "other",
     lastLoginAt: serverTimestamp(),
   };
 

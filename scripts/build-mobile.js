@@ -4,6 +4,8 @@ const path = require('path');
 
 const apiPath = path.join(__dirname, '..', 'src', 'app', 'api');
 const hiddenApiPath = path.join(__dirname, '..', 'src', 'app', '_api');
+const adminPath = path.join(__dirname, '..', 'src', 'app', 'admin');
+const hiddenAdminPath = path.join(__dirname, '..', 'src', 'app', '_admin');
 const nextCachePath = path.join(__dirname, '..', '.next');
 
 // 1. Temizleme ve Gizleme
@@ -16,6 +18,13 @@ if (fs.existsSync(apiPath)) {
   fs.renameSync(apiPath, hiddenApiPath);
   wasRenamed = true;
   console.log('✅ API route handlers temporarily hidden for mobile build.');
+}
+
+let wasAdminRenamed = false;
+if (fs.existsSync(adminPath)) {
+  fs.renameSync(adminPath, hiddenAdminPath);
+  wasAdminRenamed = true;
+  console.log('✅ Admin panel routes temporarily hidden for mobile build.');
 }
 
 try {
@@ -55,5 +64,9 @@ try {
   if (wasRenamed && fs.existsSync(hiddenApiPath)) {
     fs.renameSync(hiddenApiPath, apiPath);
     console.log('✅ API route handlers restored.');
+  }
+  if (wasAdminRenamed && fs.existsSync(hiddenAdminPath)) {
+    fs.renameSync(hiddenAdminPath, adminPath);
+    console.log('✅ Admin panel routes restored.');
   }
 }

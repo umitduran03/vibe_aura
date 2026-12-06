@@ -10,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: [
           "/api/",
+          "/admin",
+          "/admin/",
           "/payment-success",
           "/en/payment-success",
           "/tr/payment-success",

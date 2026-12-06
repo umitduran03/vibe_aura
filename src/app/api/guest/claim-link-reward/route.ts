@@ -44,6 +44,9 @@ export async function POST(req: NextRequest) {
       const userSnap = await tx.get(userRef);
       const data = userSnap.exists ? userSnap.data() || {} : {};
 
+      const resolvedAuthProvider =
+        linkedProvider.providerId === "apple.com" ? "apple" : "google";
+
       if (data.linkRewardClaimed === true) {
         tx.set(
           userRef,
@@ -52,6 +55,7 @@ export async function POST(req: NextRequest) {
             email: resolvedEmail,
             photoURL: resolvedPhotoURL,
             isGuest: false,
+            authProvider: resolvedAuthProvider,
           },
           { merge: true }
         );
@@ -83,6 +87,7 @@ export async function POST(req: NextRequest) {
         email: resolvedEmail,
         photoURL: resolvedPhotoURL,
         isGuest: false,
+        authProvider: resolvedAuthProvider,
         linkRewardClaimed: true,
         linkedAt: FieldValue.serverTimestamp(),
         token_balance: currentBalance + awarded,

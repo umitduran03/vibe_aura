@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { recordDailyVibeMetric } from "@/lib/admin-metrics";
 import OpenAI from "openai";
 
 const ZODIAC_TR: Record<string, string> = { aries: "Koç", taurus: "Boğa", gemini: "İkizler", cancer: "Yengeç", leo: "Aslan", virgo: "Başak", libra: "Terazi", scorpio: "Akrep", sagittarius: "Yay", capricorn: "Oğlak", aquarius: "Kova", pisces: "Balık" };
@@ -236,6 +237,8 @@ Use the background data SILENTLY to shape the accuracy — never mention it expl
     const text =
       response.text ||
       "Your vibe today is literally just existing and hoping nobody texts you. 💀";
+
+    await recordDailyVibeMetric();
 
     return NextResponse.json({ vibe: text.trim() });
   } catch (error: any) {

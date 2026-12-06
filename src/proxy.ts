@@ -31,6 +31,8 @@ export function proxy(request: NextRequest) {
   // ─── Hariç tutulan yollar (Firebase Auth, API'ler, statik dosyalar) ───
   // Bu yollar dil yönlendirmesinden TAMAMEN muaftır.
   if (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") || // Admin kontrol paneli
     pathname.startsWith("/__/auth") || // Firebase Auth reverse proxy
     pathname.startsWith("/api/") ||    // Backend API route'ları
     pathname.startsWith("/_next/") ||  // Next.js dahili

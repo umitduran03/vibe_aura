@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { adminDb } from "@/lib/firebase-admin";
 import { getAnalysisTokenCost } from "@/lib/economy";
+import { recordAnalysisMetric } from "@/lib/admin-metrics";
 import OpenAI from "openai";
 
 export const maxDuration = 60;
@@ -730,6 +731,14 @@ Your output must be purely JSON:
         await deductTokensAtomically(userId, tokenCost, `EXTRAS (${extrasType})`);
       }
 
+      await recordAnalysisMetric({
+        userId,
+        mode: "extras",
+        subType: extrasType,
+        isUnlocked: true,
+        locale,
+      });
+
       return NextResponse.json(parsedJson);
     }
 
@@ -962,6 +971,14 @@ Your output must be purely JSON and strictly follow this exact structure:
         await deductTokensAtomically(userId, tokenCost, "DUO");
       }
 
+      await recordAnalysisMetric({
+        userId,
+        mode: "duo",
+        subType: duoRelationType || "flirt",
+        isUnlocked,
+        locale,
+      });
+
       parsedJson.isUnlocked = isUnlocked;
       return NextResponse.json(parsedJson);
     }
@@ -1137,6 +1154,14 @@ ${soloJsonInstructionsLocked[activeScenario] || soloJsonInstructionsLocked.gener
     if (isUnlocked && !isVipActive && adminDb && userId) {
       await deductTokensAtomically(userId, tokenCost, "SOLO");
     }
+
+    await recordAnalysisMetric({
+      userId,
+      mode: "solo",
+      subType: activeScenario,
+      isUnlocked,
+      locale,
+    });
 
     parsedJson.isUnlocked = isUnlocked;
     return NextResponse.json(parsedJson);
