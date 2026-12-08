@@ -42,11 +42,7 @@ export default function StreakInfoModal() {
         onClick={handleClose}
       >
         <motion.div
-          className="relative w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col rounded-3xl border border-white/10"
-          style={{
-            background: "linear-gradient(180deg, rgba(20,10,30,0.95) 0%, rgba(10,5,15,0.98) 100%)",
-            boxShadow: "0 20px 60px -10px rgba(139,92,246,0.3)"
-          }}
+          className="relative w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col rounded-3xl surface-modal"
           initial={{ scale: 0.95, y: 20 }}
           animate={{ scale: 1, y: 0 }}
           exit={{ scale: 0.95, y: 20 }}
@@ -171,7 +167,7 @@ export default function StreakInfoModal() {
                               }`}
                             >
                               {claimedStreakMilestones.includes(rank.minDays) ? "✓ " : ""}+
-                              {STREAK_MILESTONE_REWARDS[rank.minDays]} 🪙
+                              {STREAK_MILESTONE_REWARDS[rank.minDays]} ✦
                             </span>
                           )}
                           <span className="text-xs font-mono font-medium text-white/50 bg-black/30 px-2 py-0.5 rounded-md">

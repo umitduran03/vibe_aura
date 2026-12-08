@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { m, AnimatePresence } from "framer-motion";
-import { Sparkles, ExternalLink, Loader2, ArrowRight, UserRound, ChevronDown } from "lucide-react";
+import { Sparkles, ExternalLink, Loader2, ArrowRight, UserRound, ChevronDown, ShieldCheck, Cpu, CreditCard, SlidersHorizontal, Upload } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { signInWithGoogle, signInWithApple, signInAsGuest, acceptTerms } from "@/lib/auth";
 import { hapticLight, hapticMedium, hapticHeavy } from "@/lib/haptics";
@@ -92,15 +92,16 @@ export default function OnboardingScreen() {
         localStorage.setItem("pending_terms_accept", "true");
       }
       await signInWithGoogle();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
       console.error("[Onboarding] Login failed:", err);
       localStorage.removeItem("pending_terms_accept");
-      setLoginError(err?.code === "auth/unauthorized-domain"
+      setLoginError(code === "auth/unauthorized-domain"
         ? t.onboardingDomainError
         : t.onboardingGenericError);
       setIsLoggingIn(false);
     }
-  }, [isLoggingIn, view, hasConsented]);
+  }, [isLoggingIn, view, hasConsented, t.onboardingDomainError, t.onboardingGenericError]);
 
   const handleAppleLogin = useCallback(async () => {
     if (isAppleLoggingIn) return;
@@ -112,15 +113,16 @@ export default function OnboardingScreen() {
         localStorage.setItem("pending_terms_accept", "true");
       }
       await signInWithApple();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
       console.error("[Onboarding] Apple login failed:", err);
       localStorage.removeItem("pending_terms_accept");
-      setLoginError(err?.code === "auth/unauthorized-domain"
+      setLoginError(code === "auth/unauthorized-domain"
         ? t.onboardingDomainError
         : t.onboardingGenericError);
       setIsAppleLoggingIn(false);
     }
-  }, [isAppleLoggingIn, view, hasConsented]);
+  }, [isAppleLoggingIn, view, hasConsented, t.onboardingDomainError, t.onboardingGenericError]);
 
   const handleGuestLogin = useCallback(async () => {
     if (isGuestLoggingIn || isLoggingIn || isAppleLoggingIn || !hasConsented) return;
@@ -131,7 +133,7 @@ export default function OnboardingScreen() {
     try {
       localStorage.setItem("pending_terms_accept", "true");
       await signInAsGuest();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[Onboarding] Guest login failed:", err);
       localStorage.removeItem("pending_terms_accept");
       setLoginError(t.onboardingGenericError);
@@ -169,9 +171,7 @@ export default function OnboardingScreen() {
           <p className="text-[13px] text-white/30 tracking-wide font-medium">{t.onboardingWait}</p>
         </m.div>
         
-        {/* Background glow effects consistent with the rest of the screen */}
-        <div className="fixed -bottom-20 -left-20 w-80 h-80 bg-purple-600/10 blur-[100px] rounded-full pointer-events-none" />
-        <div className="fixed -top-20 -right-20 w-80 h-80 bg-pink-600/10 blur-[100px] rounded-full pointer-events-none" />
+      {/* Background subtle atmospheric glow */}
       </div>
     );
   }
@@ -180,7 +180,7 @@ export default function OnboardingScreen() {
   if (userId && hasAcceptedTerms === true) return null;
 
   return (
-    <div className={`min-h-dvh flex flex-col items-center ${view === "landing" ? "" : "justify-center"} p-4 bg-transparent w-full overflow-hidden relative`}>
+    <div className={`min-h-dvh flex flex-col items-center ${view === "landing" ? "justify-between" : "justify-center"} px-4 py-2 sm:py-3 lg:py-4 bg-transparent w-full overflow-x-clip relative`}>
       <AnimatePresence mode="wait">
         {/* ═══ LANDING VIEW ═══ */}
         {view === "landing" && (
@@ -190,121 +190,292 @@ export default function OnboardingScreen() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="w-full max-w-sm z-10 flex flex-1 flex-col items-center justify-center pt-6"
+            className="w-full z-10 flex flex-1 flex-col lg:grid lg:grid-cols-12 lg:gap-8 xl:gap-12 items-center justify-center py-1 sm:py-2 lg:py-0 lg:px-6"
           >
-            {/* Logo */}
-            <div className="flex items-center justify-center relative mb-8">
-              {/* GPU-Friendly Animated Glow */}
-              <m.div
-                className="absolute inset-0 rounded-full blur-2xl z-0"
-                style={{ background: "linear-gradient(135deg, rgba(139,92,246,0.4), rgba(236,72,153,0.5))" }}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: [1, 1.2, 1], opacity: [0.4, 0.8, 0.4] }}
-                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              />
-              
-              {/* Actual Logo */}
-              <m.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className="relative z-10"
-              >
-                <Image 
-                  src="/vibecheckr-markalogo.png" 
-                  alt="VibeCheckr" 
-                  width={220} 
-                  height={66} 
-                  priority 
-                  sizes="220px"
-                  className="object-contain" 
-                  style={{ width: "auto", height: "auto" }}
+            {/* Desktop Left Column — Editorial Hero & 3-Step Guide */}
+            <div className="hidden lg:flex lg:col-span-7 flex-col items-start text-left space-y-3.5 xl:space-y-4 pr-2">
+              <div className="inline-flex items-center">
+                <Image
+                  src="/vibecheckr-markalogo.png"
+                  alt="VibeCheckr"
+                  width={165}
+                  height={120}
+                  priority
+                  unoptimized
+                  className="object-contain h-auto w-[148px] xl:w-[165px]"
                 />
-              </m.div>
+              </div>
+
+              <h1 className="font-display text-[28px] xl:text-[36px] font-bold leading-[1.14] text-white tracking-tight max-w-xl">
+                {locale === "tr" ? (
+                  <>
+                    Auranı ölç, uyumunu gör,{" "}
+                    <span className="bg-gradient-to-r from-purple-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent">
+                      mesajların arkasındaki gerçeği yakala.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Read your aura, test your chemistry,{" "}
+                    <span className="bg-gradient-to-r from-purple-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent">
+                      decode every signal.
+                    </span>
+                  </>
+                )}
+              </h1>
+
+              <p className="text-sm xl:text-[15px] text-white/60 leading-relaxed max-w-lg">
+                {locale === "tr"
+                  ? "Ücretsiz misafir girişiyle saniyeler içinde başla — hesap zorunluluğu yok."
+                  : "Start in seconds as a guest — no account required."}
+              </p>
+
+              {/* 3-Step Guide Card */}
+              <div className="rounded-2xl bg-white/[0.025] border border-white/[0.08] divide-y divide-white/[0.06] w-full max-w-xl">
+                {[
+                  {
+                    step: "01",
+                    Icon: SlidersHorizontal,
+                    tint: "text-purple-300 bg-purple-500/15 border-purple-500/25",
+                    title: locale === "tr" ? "Modunu seç" : "Pick your mode",
+                    desc:
+                      locale === "tr"
+                        ? "Bireysel Aura & Roast, İkili Uyum / Aura Savaşı veya Kriz Merkezi (Delulu Check, Mesaj Gurusu, Profil Otopsisi)."
+                        : "Solo Aura & Roast, 2-Photo Duo Match / Aura Battle, or Crisis Center (Delulu Check, Reply Guru, Profile Autopsy).",
+                  },
+                  {
+                    step: "02",
+                    Icon: Upload,
+                    tint: "text-pink-300 bg-pink-500/15 border-pink-500/25",
+                    title: locale === "tr" ? "Fotoğrafını veya mesajını ekle" : "Drop a selfie or chat",
+                    desc:
+                      locale === "tr"
+                        ? "Selfie'ni ya da sohbet ekran görüntünü yükle. Görseller anlık analiz edilir, asla kaydedilmez."
+                        : "Upload a selfie or confusing chat screenshot. Images are processed in memory and deleted instantly.",
+                  },
+                  {
+                    step: "03",
+                    Icon: Sparkles,
+                    tint: "text-cyan-300 bg-cyan-500/15 border-cyan-500/25",
+                    title: locale === "tr" ? "Skorunu ve Story kartını al" : "Get your score & Story card",
+                    desc:
+                      locale === "tr"
+                        ? "0–100 aura puanı, keskin yapay zeka yorumu ve tek tıkla indirip paylaşabileceğin hikâye kartı hazır."
+                        : "Receive your 0–100 score, honest AI breakdown, and a ready-to-share Story card in seconds.",
+                  },
+                ].map((item) => {
+                  const StepIcon = item.Icon;
+                  return (
+                    <div key={item.step} className="flex items-start gap-3.5 px-4 py-2.5 xl:py-3">
+                      <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${item.tint}`}>
+                        <StepIcon className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold tracking-widest text-white/40">{item.step}</span>
+                          <h3 className="text-sm font-bold text-white leading-snug">{item.title}</h3>
+                        </div>
+                        <p className="text-xs text-white/60 leading-relaxed mt-0.5">{item.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <p className={`text-sm text-white/40 ${hasPendingFeature ? "mb-5" : "mb-10"}`}>{t.onboardingTagline}</p>
-
-            {hasPendingFeature && (
-              <div
-                className="w-full mb-5 px-4 py-3 rounded-2xl text-center text-[13px] font-medium text-purple-100/90 leading-snug"
-                style={{
-                  background: "linear-gradient(135deg, rgba(139,92,246,0.16) 0%, rgba(236,72,153,0.12) 100%)",
-                  border: "1px solid rgba(139,92,246,0.32)",
-                }}
-              >
-                {t.onboardingFeatureLoginNotice}
-              </div>
-            )}
-
-            {/* Sign Up Button */}
-            <m.button
-              onClick={() => { hapticMedium(); setView("terms"); }}
-              className="w-full py-4 rounded-2xl text-[15px] font-bold text-white mb-3 flex items-center justify-center gap-2"
-              style={{
-                background: "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)",
-                boxShadow: "0 0 20px rgba(139,92,246,0.5), 0 0 40px rgba(236,72,153,0.2)",
-              }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-            >
-              {t.onboardingSignUp} <ArrowRight className="w-4 h-4" />
-            </m.button>
-
-            {/* Log In Button */}
-            <m.button
-              onClick={() => { hapticLight(); setView("login"); }}
-              className="w-full py-4 rounded-2xl text-[15px] font-semibold text-white/70 flex items-center justify-center gap-2"
-              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-            >
-              {t.onboardingLogIn}
-            </m.button>
-
-            {/* Guest Button on Landing → opens Terms */}
-            <m.button
-              onClick={() => { hapticLight(); setView("terms"); }}
-              className="w-full py-3.5 mt-2.5 rounded-2xl text-[14px] font-medium text-white/55 hover:text-white/80 flex items-center justify-center gap-2 transition-colors cursor-pointer"
-              style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-            >
-              <UserRound className="w-4 h-4 text-purple-400/80" />
-              {t.onboardingGuestBtn}
-            </m.button>
-
-            {/* Language Toggle */}
-            <div className="flex items-center justify-center gap-2 mt-6">
-              {(["en", "tr"] as const).map((lang) => (
-                <button
-                  key={lang}
-                  onClick={() => {
-                    hapticLight();
-                    setLocale(lang);
-                    if (typeof window !== "undefined") {
-                      document.cookie = `NEXT_LOCALE=${lang}; path=/; max-age=31536000`;
-                      const currentPath = window.location.pathname;
-                      const newPath = currentPath.replace(/^\/(en|tr)/, `/${lang}`);
-                      window.location.href = newPath;
-                    }
-                  }}
-                  className={`px-4 py-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 cursor-pointer ${
-                    locale === lang
-                      ? "text-white"
-                      : "text-white/30 hover:text-white/60"
-                  }`}
-                  style={locale === lang ? {
-                    background: "rgba(139,92,246,0.2)",
-                    border: "1px solid rgba(139,92,246,0.4)",
-                  } : {
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    background: "transparent",
-                  }}
+            {/* Mobile/Tablet Centered Flow + Desktop Right Auth Card */}
+            <div className="w-full max-w-sm sm:max-w-md md:max-w-lg mx-auto lg:max-w-none lg:col-span-5 flex flex-col items-center">
+              {/* Mobile & Tablet Header (logo + crisp 1-line subtitle, no glow smudge) */}
+              <div className="flex lg:hidden flex-col items-center text-center mb-2.5 sm:mb-4">
+                <m.div
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="mb-2 sm:mb-2.5"
                 >
-                  {lang === "en" ? "🇬🇧 English" : "🇹🇷 Türkçe"}
-                </button>
-              ))}
+                  <Image
+                    src="/vibecheckr-markalogo.png"
+                    alt="VibeCheckr"
+                    width={162}
+                    height={118}
+                    priority
+                    unoptimized
+                    className="object-contain h-auto w-[148px] sm:w-[162px]"
+                  />
+                </m.div>
+                <p className="text-xs sm:text-sm text-white/70 max-w-xs sm:max-w-sm leading-relaxed">
+                  {locale === "tr"
+                    ? "Auranı ölç, uyumunu gör, mesajların arkasındaki gerçeği yakala."
+                    : "Read your aura, test your chemistry, decode every signal."}
+                </p>
+              </div>
+
+              {/* Clean Auth Card */}
+              <div className="w-full glass-panel rounded-3xl p-4 sm:p-6 lg:p-6 xl:p-7 flex flex-col items-center">
+                <div className="flex flex-col items-center text-center mb-3 sm:mb-4">
+                  <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-[11px] font-bold uppercase tracking-widest text-purple-200 mb-2.5">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-300" />
+                    {locale === "tr" ? "Hemen Başla" : "Instant Access"}
+                  </span>
+                  <h2 className="font-display text-lg lg:text-2xl font-bold text-white">
+                    {locale === "tr" ? "Vibe'ını Keşfet" : "Check Your Vibe"}
+                  </h2>
+                  <p className="text-xs text-white/60 mt-1">
+                    {locale === "tr"
+                      ? "Misafir ile 4 · Google ile 10 ücretsiz jeton"
+                      : "4 free tokens as Guest · 10 with Google"}
+                  </p>
+                </div>
+
+                {hasPendingFeature && (
+                  <div
+                    className="w-full mb-4 px-4 py-3 rounded-2xl text-center text-[13px] font-medium text-purple-100/95 leading-snug"
+                    style={{
+                      background: "linear-gradient(135deg, rgba(139,92,246,0.16) 0%, rgba(236,72,153,0.12) 100%)",
+                      border: "1px solid rgba(139,92,246,0.32)",
+                    }}
+                  >
+                    {t.onboardingFeatureLoginNotice}
+                  </div>
+                )}
+
+                {/* Sign Up Button */}
+                <m.button
+                  onClick={() => { hapticMedium(); setView("terms"); }}
+                  className="w-full py-2.5 sm:py-3.5 rounded-2xl text-[15px] font-bold text-white mb-2 sm:mb-2.5 flex items-center justify-center gap-2 cursor-pointer"
+                  style={{
+                    background: "linear-gradient(135deg, var(--mood-primary, #8b5cf6) 0%, var(--mood-secondary, #ec4899) 100%)",
+                    boxShadow: "0 10px 28px -6px rgba(139,92,246,0.45)",
+                  }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.96 }}
+                >
+                  {t.onboardingSignUp} <ArrowRight className="w-4 h-4" />
+                </m.button>
+
+                {/* Log In Button */}
+                <m.button
+                  onClick={() => { hapticLight(); setView("login"); }}
+                  className="w-full py-2.5 sm:py-3.5 rounded-2xl text-[15px] font-semibold text-white/85 hover:text-white flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)" }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.96 }}
+                >
+                  {t.onboardingLogIn}
+                </m.button>
+
+                {/* Guest Button on Landing → opens Terms */}
+                <m.button
+                  onClick={() => { hapticLight(); setView("terms"); }}
+                  className="w-full py-2.5 sm:py-3 mt-1.5 sm:mt-2 rounded-2xl text-[14px] font-medium text-white/70 hover:text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.96 }}
+                >
+                  <UserRound className="w-4 h-4 text-purple-400" />
+                  {t.onboardingGuestBtn}
+                </m.button>
+
+                {/* Language Toggle */}
+                <div className="flex items-center justify-center gap-2 mt-3 sm:mt-4">
+                  {(["en", "tr"] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      onClick={() => {
+                        hapticLight();
+                        setLocale(lang);
+                        if (typeof window !== "undefined") {
+                          document.cookie = `NEXT_LOCALE=${lang}; path=/; max-age=31536000`;
+                          const currentPath = window.location.pathname;
+                          const newPath = currentPath.replace(/^\/(en|tr)/, `/${lang}`);
+                          window.location.href = newPath;
+                        }
+                      }}
+                      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 cursor-pointer ${
+                        locale === lang
+                          ? "text-white"
+                          : "text-white/55 hover:text-white/85"
+                      }`}
+                      style={locale === lang ? {
+                        background: "rgba(139,92,246,0.22)",
+                        border: "1px solid rgba(139,92,246,0.45)",
+                      } : {
+                        border: "1px solid rgba(255,255,255,0.1)",
+                        background: "transparent",
+                      }}
+                    >
+                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-white/10 tracking-wider">
+                        {lang === "en" ? "EN" : "TR"}
+                      </span>
+                      <span>{lang === "en" ? "English" : "Türkçe"}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Compact 3-Step Guide (Phone & Tablet only — shown cleanly below auth card) */}
+              <div className="lg:hidden w-full mt-2.5 sm:mt-4 rounded-2xl bg-white/[0.025] border border-white/[0.08] divide-y divide-white/[0.06]">
+                {[
+                  {
+                    step: "01",
+                    Icon: SlidersHorizontal,
+                    tint: "text-purple-300 bg-purple-500/15 border-purple-500/25",
+                    title: locale === "tr" ? "Modunu seç" : "Pick your mode",
+                    mobileTitle: locale === "tr" ? "Modunu seç" : "Pick mode",
+                    desc:
+                      locale === "tr"
+                        ? "Bireysel Aura & Roast, İkili Uyum veya Kriz Merkezi."
+                        : "Solo Aura & Roast, 2-Photo Duo Match, or Crisis Center.",
+                    shortDesc: locale === "tr" ? "Aura, İkili veya Kriz" : "Solo, Duo, or Crisis",
+                  },
+                  {
+                    step: "02",
+                    Icon: Upload,
+                    tint: "text-pink-300 bg-pink-500/15 border-pink-500/25",
+                    title: locale === "tr" ? "Fotoğrafını veya mesajını ekle" : "Drop a selfie or chat",
+                    mobileTitle: locale === "tr" ? "Foto / mesaj ekle" : "Add photo / chat",
+                    desc:
+                      locale === "tr"
+                        ? "Görseller anlık analiz edilir, asla kaydedilmez."
+                        : "Images are processed in memory and deleted instantly.",
+                    shortDesc: locale === "tr" ? "Anlık, kaydedilmez" : "Never stored",
+                  },
+                  {
+                    step: "03",
+                    Icon: Sparkles,
+                    tint: "text-cyan-300 bg-cyan-500/15 border-cyan-500/25",
+                    title: locale === "tr" ? "Skorunu ve Story kartını al" : "Get your score & Story card",
+                    mobileTitle: locale === "tr" ? "Skor & kartını al" : "Get score & card",
+                    desc:
+                      locale === "tr"
+                        ? "0–100 aura puanı, keskin yorum ve paylaşılabilir kart."
+                        : "0–100 score, sharp AI breakdown & shareable Story card.",
+                    shortDesc: locale === "tr" ? "0–100 + Story kartı" : "0–100 + Story card",
+                  },
+                ].map((item) => {
+                  const StepIcon = item.Icon;
+                  return (
+                    <div key={item.step} className="flex items-center sm:items-start gap-2.5 sm:gap-3 px-3 py-1.5 sm:px-3.5 sm:py-2.5 text-left">
+                      <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center shrink-0 sm:mt-0.5 ${item.tint}`}>
+                        <StepIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                      </div>
+                      <div className="flex sm:hidden items-center gap-1.5 flex-1 min-w-0">
+                        <span className="text-[10px] font-bold tracking-wider text-white/40 shrink-0">{item.step}</span>
+                        <span className="text-xs font-bold text-white shrink-0">{item.mobileTitle}</span>
+                        <span className="text-white/30 text-[11px] shrink-0" aria-hidden="true">·</span>
+                        <span className="text-[11px] text-white/60 truncate">{item.shortDesc}</span>
+                      </div>
+                      <div className="hidden sm:block flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold tracking-widest text-white/40">{item.step}</span>
+                          <h3 className="text-xs font-bold text-white leading-snug">{item.title}</h3>
+                        </div>
+                        <p className="text-[11px] text-white/60 leading-relaxed mt-0.5">{item.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </m.div>
         )}
@@ -317,17 +488,9 @@ export default function OnboardingScreen() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.5 }}
-            className="w-full max-w-sm z-10"
+            className="w-full max-w-sm md:max-w-md z-10"
           >
-            <div
-              className="rounded-3xl overflow-hidden relative"
-              style={{
-                background: "linear-gradient(170deg, rgba(25,18,40,0.85) 0%, rgba(10,8,18,0.95) 100%)",
-                boxShadow: "0 30px 60px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                backdropFilter: "blur(20px)",
-              }}
-            >
+            <div className="rounded-3xl overflow-hidden relative glass-panel">
               <div className="h-[3px] w-full" style={{ background: "linear-gradient(90deg, #8b5cf6, #ec4899, #8b5cf6)" }} />
               <div className="p-7">
                 <div className="flex flex-col items-center justify-center mb-6">
@@ -335,46 +498,61 @@ export default function OnboardingScreen() {
                     <Sparkles className="h-8 w-8 text-pink-400" />
                   </div>
                   <h2 className="text-xl font-bold text-center text-white mb-2">{t.onboardingLegalTitle}</h2>
-                  <p className="text-sm text-center text-white/50 leading-relaxed">
+                  <p className="text-sm text-center text-white/65 leading-relaxed">
                     {t.onboardingLegalSubtitle}
                   </p>
                 </div>
 
                 <div className="space-y-2.5 mb-6">
                   {[
-                    { emoji: "🎭", text: t.onboardingLegalPoint1 },
-                    { emoji: "📷", text: t.onboardingLegalPoint2 },
-                    { emoji: "🤖", text: t.onboardingLegalPoint3 },
-                    { emoji: "💳", text: t.onboardingLegalPoint4 }
-                  ].map((item) => (
-                    <div key={item.text} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-                      <span className="text-base shrink-0">{item.emoji}</span>
-                      <span className="text-[13px] text-white/65 leading-snug">{item.text}</span>
-                    </div>
-                  ))}
+                    { Icon: Sparkles, tint: "text-pink-300 bg-pink-500/15 border-pink-500/25", text: t.onboardingLegalPoint1 },
+                    { Icon: ShieldCheck, tint: "text-emerald-300 bg-emerald-500/15 border-emerald-500/25", text: t.onboardingLegalPoint2 },
+                    { Icon: Cpu, tint: "text-purple-300 bg-purple-500/15 border-purple-500/25", text: t.onboardingLegalPoint3 },
+                    { Icon: CreditCard, tint: "text-amber-300 bg-amber-500/15 border-amber-500/25", text: t.onboardingLegalPoint4 }
+                  ].map((item) => {
+                    const LegalIcon = item.Icon;
+                    return (
+                      <div key={item.text} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+                        <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${item.tint}`}>
+                          <LegalIcon className="w-4 h-4" />
+                        </div>
+                        <span className="text-[13px] text-white/75 leading-snug">{item.text}</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="flex items-center justify-center gap-4 mb-6">
-                  <a href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-1 text-xs text-purple-400 hover:text-purple-300 underline">
+                  <a href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-1 text-xs text-purple-300 hover:text-purple-200 underline">
                     {t.onboardingTermsLink} <ExternalLink className="h-3 w-3 opacity-60 group-hover:opacity-100" />
                   </a>
-                  <span className="text-white/15">|</span>
-                  <a href={`/${locale}/privacy`} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-1 text-xs text-purple-400 hover:text-purple-300 underline">
+                  <span className="text-white/20">|</span>
+                  <a href={`/${locale}/privacy`} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-1 text-xs text-purple-300 hover:text-purple-200 underline">
                     {t.onboardingPrivacyLink} <ExternalLink className="h-3 w-3 opacity-60 group-hover:opacity-100" />
                   </a>
                 </div>
 
                 {/* Checkbox */}
                 <div
-                  className="w-full p-4 rounded-2xl mb-6 transition-all duration-300 border cursor-pointer select-none"
+                  role="checkbox"
+                  aria-checked={hasConsented}
+                  tabIndex={0}
+                  className="w-full p-4 rounded-2xl mb-6 transition-all duration-300 border cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
                   style={{
-                    background: hasConsented ? "rgba(139,92,246,0.08)" : "rgba(255,255,255,0.02)",
-                    borderColor: hasConsented ? "rgba(139,92,246,0.3)" : "rgba(255,255,255,0.05)",
+                    background: hasConsented ? "rgba(139,92,246,0.1)" : "rgba(255,255,255,0.03)",
+                    borderColor: hasConsented ? "rgba(139,92,246,0.35)" : "rgba(255,255,255,0.08)",
                   }}
                   onClick={() => { hapticLight(); setHasConsented((p) => !p); }}
+                  onKeyDown={(e) => {
+                    if (e.key === " " || e.key === "Enter") {
+                      e.preventDefault();
+                      hapticLight();
+                      setHasConsented((p) => !p);
+                    }
+                  }}
                 >
                   <label className="flex items-start gap-3 cursor-pointer">
-                    <div className={`mt-0.5 shrink-0 w-5 h-5 rounded-md border flex items-center justify-center transition-all duration-300 ${hasConsented ? "bg-purple-500 border-purple-500 shadow-[0_0_12px_rgba(139,92,246,0.5)]" : "bg-transparent border-white/20"}`}>
+                    <div className={`mt-0.5 shrink-0 w-5 h-5 rounded-md border flex items-center justify-center transition-all duration-300 ${hasConsented ? "bg-purple-500 border-purple-500 shadow-[0_0_12px_rgba(139,92,246,0.5)]" : "bg-transparent border-white/25"}`}>
                       <AnimatePresence>
                         {hasConsented && (
                           <m.svg initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} className="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4">
@@ -383,7 +561,7 @@ export default function OnboardingScreen() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <p className="text-[13px] text-white/65 leading-snug flex-1">{t.onboardingCheckbox}</p>
+                    <p className="text-[13px] text-white/75 leading-snug flex-1">{t.onboardingCheckbox}</p>
                   </label>
                 </div>
 
@@ -485,7 +663,7 @@ export default function OnboardingScreen() {
 
                 {/* Back button */}
                 {!userId && (
-                  <button onClick={() => setView("landing")} className="w-full mt-3 text-xs text-white/30 hover:text-white/50 transition-colors">
+                  <button onClick={() => setView("landing")} className="w-full mt-3 text-xs text-white/55 hover:text-white/80 transition-colors cursor-pointer">
                     {t.onboardingBack}
                   </button>
                 )}
@@ -502,17 +680,9 @@ export default function OnboardingScreen() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.5 }}
-            className="w-full max-w-sm z-10"
+            className="w-full max-w-sm md:max-w-md z-10"
           >
-            <div
-              className="rounded-3xl overflow-hidden relative"
-              style={{
-                background: "linear-gradient(170deg, rgba(25,18,40,0.85) 0%, rgba(10,8,18,0.95) 100%)",
-                boxShadow: "0 30px 60px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                backdropFilter: "blur(20px)",
-              }}
-            >
+            <div className="rounded-3xl overflow-hidden relative glass-panel">
               <div className="h-[3px] w-full" style={{ background: "linear-gradient(90deg, #8b5cf6, #ec4899, #8b5cf6)" }} />
               <div className="p-7">
                 <div className="flex flex-col items-center justify-center mb-8">
@@ -520,7 +690,7 @@ export default function OnboardingScreen() {
                     <Sparkles className="h-8 w-8 text-pink-400" />
                   </div>
                   <h2 className="text-xl font-bold text-center text-white mb-2">{t.onboardingLoginTitle}</h2>
-                  <p className="text-sm text-center text-white/50">{t.onboardingLoginSubtitle}</p>
+                  <p className="text-sm text-center text-white/65">{t.onboardingLoginSubtitle}</p>
                 </div>
 
                 {loginError && (
@@ -579,14 +749,14 @@ export default function OnboardingScreen() {
 
                 <button
                   onClick={() => { hapticLight(); setView("terms"); }}
-                  className="w-full py-3.5 mt-2.5 rounded-2xl text-[14px] font-medium text-white/60 hover:text-white/85 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full py-3.5 mt-2.5 rounded-2xl text-[14px] font-medium text-white/70 hover:text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}
                 >
                   <UserRound className="w-4 h-4 text-purple-400/80" />
                   {t.onboardingGuestBtn}
                 </button>
 
-                <button onClick={() => setView("landing")} className="w-full mt-3 text-xs text-white/30 hover:text-white/50 transition-colors">
+                <button onClick={() => setView("landing")} className="w-full mt-3 text-xs text-white/55 hover:text-white/80 transition-colors cursor-pointer">
                   {t.onboardingBack}
                 </button>
               </div>
@@ -601,11 +771,11 @@ export default function OnboardingScreen() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6, duration: 0.5 }}
-          className="z-10 w-full max-w-sm flex flex-col items-center gap-2.5 pt-8 pb-2"
+          className="z-10 w-full max-w-2xl flex flex-col items-center gap-1 sm:gap-1.5 pt-1.5 sm:pt-2 lg:pt-3 pb-0.5 sm:pb-1 shrink-0"
         >
           <nav
             aria-label={locale === "tr" ? "Hızlı Bağlantılar" : "Quick Links"}
-            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/35"
+            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-white/55"
           >
             <Link href={`/${locale}/trends`} className="hover:text-white/75 transition-colors">
               {locale === "tr" ? "Rehberler" : "Trends"}
@@ -633,13 +803,13 @@ export default function OnboardingScreen() {
               hapticLight();
               document.getElementById("vibe-seo-hub")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
-            className="group flex flex-col items-center gap-1 px-4 py-1.5 text-[11px] font-medium text-white/55 hover:text-white transition-colors cursor-pointer"
+            className="group flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium text-white/55 hover:text-white transition-colors cursor-pointer"
           >
             <span>{locale === "tr" ? "13 YZ Aracı ve 30 Rehberi Keşfet" : "Explore 13 AI Tools & 30 Guides"}</span>
             <m.span
-              animate={{ y: [0, 5, 0] }}
+              animate={{ y: [0, 3, 0] }}
               transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-              className="flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.05] border border-white/[0.1] group-hover:bg-white/[0.1] group-hover:border-purple-400/40 transition-colors"
+              className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.05] border border-white/[0.1] group-hover:bg-white/[0.1] group-hover:border-purple-400/40 transition-colors"
             >
               <ChevronDown className="w-4 h-4 text-purple-300" />
             </m.span>
@@ -647,8 +817,6 @@ export default function OnboardingScreen() {
         </m.div>
       )}
 
-      <div className="fixed -bottom-20 -left-20 w-80 h-80 bg-purple-600/10 blur-[100px] rounded-full pointer-events-none" />
-      <div className="fixed -top-20 -right-20 w-80 h-80 bg-pink-600/10 blur-[100px] rounded-full pointer-events-none" />
     </div>
   );
 }

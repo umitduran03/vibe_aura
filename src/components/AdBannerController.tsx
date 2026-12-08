@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
 import dynamic from "next/dynamic";
 
-const DesktopAdBanner = dynamic(() => import("@/components/DesktopAdBanner"), { ssr: false });
 const StickyAdBanner = dynamic(() => import("@/components/StickyAdBanner"), { ssr: false });
+
+const ADS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_ADS === "true";
 
 const ADSENSE_SCRIPT_SRC =
   "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4394628220494584";
@@ -21,8 +22,8 @@ const NON_AD_ROUTES = [
 ];
 
 function ensureAdSenseScript() {
+  if (!ADS_ENABLED) return;
   if (typeof document === "undefined" || typeof window === "undefined") return;
-  // Native Capacitor webview'de AdSense scripti yükleme
   const win = window as Window & { Capacitor?: { isNativePlatform?: () => boolean } };
   if (win.Capacitor?.isNativePlatform?.()) return;
   if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) {
@@ -36,10 +37,7 @@ function ensureAdSenseScript() {
 }
 
 /**
- * AdBannerController — Reklam scriptini ve bannerları yalnızca gerçek içerik / aktif uygulama ekranlarında yükler.
- *
- * Google AdSense politikası gereği splash, giriş/kayıt (onboarding), analiz yükleme,
- * ödeme başarı, geçmiş ve yasal/iletişim sayfalarında reklam çalıştırılmaz.
+ * AdBannerController — Reklamlar devre dışıyken (varsayılan) hiçbir script veya banner enjekte etmez.
  */
 export default function AdBannerController() {
   const screen = useAppStore((s) => s.currentScreen);
@@ -59,6 +57,8 @@ export default function AdBannerController() {
     screen === "wizard" || screen === "result" || screen === "extras-result";
 
   useEffect(() => {
+    if (!ADS_ENABLED) return;
+
     if (isAppHome && isActiveAppScreen) {
       ensureAdSenseScript();
       return;
@@ -72,14 +72,9 @@ export default function AdBannerController() {
     }
   }, [isAppHome, isContentSeoRoute, isActiveAppScreen]);
 
-  if (!isAppHome || !isActiveAppScreen) {
+  if (!ADS_ENABLED || !isAppHome || !isActiveAppScreen) {
     return null;
   }
 
-  return (
-    <>
-      <DesktopAdBanner />
-      <StickyAdBanner />
-    </>
-  );
+  return <StickyAdBanner />;
 }

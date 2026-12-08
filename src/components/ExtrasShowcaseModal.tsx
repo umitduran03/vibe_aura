@@ -1,7 +1,16 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, HeartCrack, Sparkles, Zap, X, MessageCircle, Send } from "lucide-react";
+import {
+  HeartCrack,
+  Sparkles,
+  Zap,
+  X,
+  Smartphone,
+  MessageSquareQuote,
+  BatteryCharging,
+  ScanSearch,
+} from "lucide-react";
 import { useAppStore, type ExtrasType } from "@/store/useAppStore";
 import { hapticMedium, hapticLight } from "@/lib/haptics";
 
@@ -18,87 +27,93 @@ export default function ExtrasShowcaseModal() {
   const EXTRAS_CARDS: {
     id: ExtrasType;
     title: string;
-    emoji: string;
     description: string;
     cost: number;
     gradient: string;
     borderColor: string;
     glowColor: string;
-    icon: typeof Flame;
+    iconColor: string;
+    iconBg: string;
+    Icon: typeof Zap;
   }[] = [
     {
       id: "delulu-check",
       title: t.extrasDeluluTitle,
-      emoji: "📱",
       description: t.extrasDeluluDesc,
       cost: EXTRAS_TOKEN_COSTS["delulu-check"],
       gradient: "from-amber-500/20 via-yellow-500/10 to-transparent",
       borderColor: "border-amber-500/30",
-      glowColor: "rgba(245, 158, 11, 0.15)",
-      icon: MessageCircle,
+      glowColor: "rgba(245, 158, 11, 0.14)",
+      iconColor: "text-amber-300",
+      iconBg: "bg-amber-500/15 border-amber-500/25",
+      Icon: Smartphone,
     },
     {
       id: "rizz-architect",
       title: t.extrasRizzTitle,
-      emoji: "💬",
       description: t.extrasRizzDesc,
       cost: EXTRAS_TOKEN_COSTS["rizz-architect"],
       gradient: "from-violet-500/20 via-purple-500/10 to-transparent",
       borderColor: "border-violet-500/30",
-      glowColor: "rgba(139, 92, 246, 0.15)",
-      icon: Send,
+      glowColor: "rgba(139, 92, 246, 0.14)",
+      iconColor: "text-violet-300",
+      iconBg: "bg-violet-500/15 border-violet-500/25",
+      Icon: MessageSquareQuote,
     },
     {
       id: "situationship",
       title: t.extrasSitTitle,
-      emoji: "🤡",
       description: t.extrasSitDesc,
       cost: EXTRAS_TOKEN_COSTS.situationship,
       gradient: "from-fuchsia-500/20 via-purple-500/10 to-transparent",
       borderColor: "border-fuchsia-500/30",
-      glowColor: "rgba(217, 70, 239, 0.15)",
-      icon: Zap,
+      glowColor: "rgba(217, 70, 239, 0.14)",
+      iconColor: "text-fuchsia-300",
+      iconBg: "bg-fuchsia-500/15 border-fuchsia-500/25",
+      Icon: Zap,
     },
     {
       id: "toxic-ex",
       title: t.extrasToxicTitle,
-      emoji: "💀",
       description: t.extrasToxicDesc,
       cost: EXTRAS_TOKEN_COSTS["toxic-ex"],
       gradient: "from-red-500/20 via-orange-500/10 to-transparent",
       borderColor: "border-red-500/30",
-      glowColor: "rgba(239, 68, 68, 0.15)",
-      icon: HeartCrack,
+      glowColor: "rgba(239, 68, 68, 0.14)",
+      iconColor: "text-red-300",
+      iconBg: "bg-red-500/15 border-red-500/25",
+      Icon: HeartCrack,
     },
     {
       id: "profile-autopsy",
       title: t.profileAutopsyTitle,
-      emoji: "🔬",
       description: t.profileAutopsyDesc,
       cost: EXTRAS_TOKEN_COSTS["profile-autopsy"],
       gradient: "from-indigo-500/20 via-violet-500/10 to-transparent",
       borderColor: "border-indigo-500/30",
-      glowColor: "rgba(124, 58, 237, 0.15)",
-      icon: Sparkles,
+      glowColor: "rgba(124, 58, 237, 0.14)",
+      iconColor: "text-indigo-300",
+      iconBg: "bg-indigo-500/15 border-indigo-500/25",
+      Icon: ScanSearch,
     },
     {
       id: "mood-reset",
       title: t.extrasMoodTitle,
-      emoji: "🔋",
       description: t.extrasMoodDesc,
       cost: EXTRAS_TOKEN_COSTS["mood-reset"],
       gradient: "from-cyan-500/20 via-teal-500/10 to-transparent",
       borderColor: "border-cyan-500/30",
-      glowColor: "rgba(6, 182, 212, 0.15)",
-      icon: Sparkles,
+      glowColor: "rgba(6, 182, 212, 0.14)",
+      iconColor: "text-cyan-300",
+      iconBg: "bg-cyan-500/15 border-cyan-500/25",
+      Icon: BatteryCharging,
     },
   ];
 
   const handleSelect = (type: ExtrasType) => {
     hapticMedium();
-    setExtrasShowcaseOpen(false); // Close the showcase modal
-    setExtrasType(type); // Set selected extra
-    // Slight delay before opening the form modal to let the showcase fade out smoothly
+    setExtrasShowcaseOpen(false);
+    setExtrasType(type);
     setTimeout(() => {
       setExtrasModalOpen(true);
     }, 200);
@@ -118,75 +133,76 @@ export default function ExtrasShowcaseModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeModal}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer"
+            className="absolute inset-0 bg-black/65 backdrop-blur-sm cursor-pointer"
           />
 
           <motion.div
             initial={{ opacity: 0, y: "100%" }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="relative w-full max-w-[430px] max-h-[95dvh] overflow-y-auto bg-[#0a0a0a] rounded-t-3xl sm:rounded-3xl border border-white/10 shadow-2xl pb-8"
+            transition={{ type: "spring", damping: 26, stiffness: 220 }}
+            className="relative w-full max-w-[440px] sm:max-w-xl md:max-w-2xl max-h-[92dvh] overflow-y-auto surface-modal rounded-t-3xl sm:rounded-3xl pb-6"
           >
             {/* Header */}
-            <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-[#0a0a0a]/80 backdrop-blur-xl border-b border-white/5">
-              <h2 className="text-[18px] font-bold text-white/90 flex items-center gap-2">
-                {t.extrasShowcaseTitle}
+            <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-[#121022]/90 backdrop-blur-xl border-b border-white/[0.08]">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-fuchsia-400" />
+                <span>{t.extrasShowcaseTitle}</span>
               </h2>
               <button
                 onClick={closeModal}
-                className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors"
+                aria-label="Close"
+                className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5 text-white/50" />
+                <X className="w-5 h-5 text-white/60 hover:text-white" />
               </button>
             </div>
 
             {/* Content */}
-            <div className="p-5 flex flex-col gap-3">
-              <p className="text-sm text-white/50 mb-2 leading-relaxed">
+            <div className="p-5">
+              <p className="text-sm text-white/65 mb-4 leading-relaxed">
                 {t.extrasShowcaseDesc}
               </p>
-              
-              {EXTRAS_CARDS.map((card, i) => {
-                return (
-                  <motion.button
-                    key={card.id}
-                    onClick={() => handleSelect(card.id)}
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 + i * 0.1 }}
-                    whileTap={{ scale: 0.97 }}
-                    whileHover={{ scale: 1.01 }}
-                    className={`relative w-full flex items-center p-3.5 rounded-2xl border ${card.borderColor} bg-white/[0.03] backdrop-blur-xl cursor-pointer transition-all duration-300 hover:bg-white/[0.06] overflow-hidden text-left group`}
-                    style={{
-                      boxShadow: `0 8px 32px ${card.glowColor}`,
-                    }}
-                  >
-                    {/* Background gradient */}
-                    <div className={`absolute inset-0 bg-gradient-to-r ${card.gradient} opacity-0 group-hover:opacity-40 transition-opacity duration-300 pointer-events-none`} />
 
-                    {/* Left: Icon */}
-                    <div className="relative flex shrink-0 items-center justify-center w-11 h-11 rounded-xl bg-white/5 border border-white/10 mr-4">
-                      <span className="text-xl">{card.emoji}</span>
-                    </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {EXTRAS_CARDS.map((card, i) => {
+                  const CardIcon = card.Icon;
+                  return (
+                    <motion.button
+                      key={card.id}
+                      onClick={() => handleSelect(card.id)}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.06 + i * 0.05 }}
+                      whileTap={{ scale: 0.97 }}
+                      whileHover={{ scale: 1.015 }}
+                      className={`relative w-full flex items-center p-4 rounded-2xl border ${card.borderColor} bg-white/[0.03] backdrop-blur-xl cursor-pointer transition-all duration-300 hover:bg-white/[0.07] overflow-hidden text-left group h-full`}
+                      style={{
+                        boxShadow: `0 8px 28px ${card.glowColor}`,
+                      }}
+                    >
+                      <div className={`absolute inset-0 bg-gradient-to-r ${card.gradient} opacity-0 group-hover:opacity-45 transition-opacity duration-300 pointer-events-none`} />
 
-                    {/* Middle: Content */}
-                    <div className="relative flex-1 min-w-0 pr-3 py-1">
-                      <h3 className="text-[14px] font-bold text-white/90 mb-0.5 leading-snug">
-                        {card.title}
-                      </h3>
-                      <p className="text-[11px] text-white/50 leading-snug pr-1">
-                        {card.description}
-                      </p>
-                    </div>
+                      <div className={`relative flex shrink-0 items-center justify-center w-11 h-11 rounded-xl border mr-3.5 ${card.iconBg}`}>
+                        <CardIcon className={`w-5 h-5 ${card.iconColor}`} />
+                      </div>
 
-                    {/* Right: Token Badge */}
-                    <div className="relative flex shrink-0 items-center justify-center px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-bold text-white/90 border border-white/10 backdrop-blur-md">
-                      ✦ {card.cost}
-                    </div>
-                  </motion.button>
-                );
-              })}
+                      <div className="relative flex-1 min-w-0 pr-3">
+                        <h3 className="text-[14px] font-bold text-white/95 mb-0.5 leading-snug">
+                          {card.title}
+                        </h3>
+                        <p className="text-xs text-white/60 leading-snug line-clamp-2">
+                          {card.description}
+                        </p>
+                      </div>
+
+                      <div className="relative flex shrink-0 items-center justify-center px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-white/95 border border-white/10">
+                        ✦ {card.cost}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
             </div>
           </motion.div>
         </div>

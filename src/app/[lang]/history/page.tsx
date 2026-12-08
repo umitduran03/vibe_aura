@@ -10,6 +10,7 @@ import { hapticLight, hapticMedium } from "@/lib/haptics";
 import { WaveLogoIcon } from "@/components/ui/WaveLogoIcon";
 import { useT } from "@/hooks/useT";
 import { useAppStore } from "@/store/useAppStore";
+import { ensureReadableAccent } from "@/lib/color-contrast";
 
 export default function HistoryPage() {
   const [history, setHistory] = useState<any[]>([]);
@@ -64,7 +65,7 @@ export default function HistoryPage() {
 
       const htmlToImage = await import("html-to-image");
       const blob = await htmlToImage.toBlob(shareRef.current, {
-        backgroundColor: "#050510",
+        backgroundColor: "#06060e",
         pixelRatio: 3,
         filter: filter as any,
       });
@@ -172,7 +173,7 @@ export default function HistoryPage() {
   };
 
   return (
-    <main className="relative mx-auto w-full max-w-[430px] min-h-dvh bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden flex flex-col pb-12">
+    <main className="relative mx-auto w-full max-w-[460px] md:max-w-3xl lg:max-w-5xl min-h-dvh bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden flex flex-col pb-12 md:px-6">
       
       {/* Decorative Blur */}
       <div className="absolute top-[-10%] right-[-20%] w-64 h-64 rounded-full bg-accent-primary/20 blur-[100px] pointer-events-none" />
@@ -202,7 +203,7 @@ export default function HistoryPage() {
                 </h3>
               </div>
               {sharingItem.score !== undefined && sharingItem.score !== null && (
-                <div className="text-[40px] font-black tabular-nums tracking-tighter leading-none drop-shadow-lg shrink-0" style={{ color: sharingItem.color }}>
+                <div className="text-[40px] font-black tabular-nums tracking-tighter leading-none drop-shadow-lg shrink-0" style={{ color: ensureReadableAccent(sharingItem.color, "#c084fc") }}>
                   {typeof sharingItem.person1Score === "number" && typeof sharingItem.person2Score === "number"
                     ? `${sharingItem.person1Score}-${sharingItem.person2Score}`
                     : sharingItem.score}
@@ -234,7 +235,7 @@ export default function HistoryPage() {
       </div>
 
       {/* Header */}
-      <div className="flex items-center justify-between px-5 pt-8 pb-4 z-10 sticky top-0 bg-bg-primary/80 backdrop-blur-xl border-b border-white/5">
+      <div className="flex items-center justify-between px-5 pt-8 pb-4 z-10 sticky top-0 bg-[#06060e]/85 backdrop-blur-xl border-b border-white/10">
         <Link href={`/${locale}`} prefetch={false} onClick={() => hapticLight()}>
           <motion.button
             className="flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
@@ -254,7 +255,7 @@ export default function HistoryPage() {
       {/* TTL Info */}
       {!loading && !error && history.length > 0 && (
         <div className="z-10 px-6 pt-5 pb-2">
-          <p className="text-center text-[11px] text-white/20 font-light tracking-wider leading-relaxed italic">
+          <p className="text-center text-xs text-white/45 font-light tracking-wider leading-relaxed italic">
             {t.historyTtl}
           </p>
         </div>
@@ -265,8 +266,8 @@ export default function HistoryPage() {
         
         {/* Loading skeletons */}
         {loading && (
-          <div className="flex flex-col gap-5 pt-2">
-            {[1, 2, 3].map((i) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+            {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
                 className="w-full h-[160px] rounded-3xl animate-pulse bg-white/[0.04] border border-white/[0.04]"
@@ -302,7 +303,7 @@ export default function HistoryPage() {
         )}
 
         {/* Cards list */}
-        <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <AnimatePresence>
             {!loading && !error && history.map((item, index) => {
               const isExpanded = expandedId === item.id;
@@ -351,7 +352,7 @@ export default function HistoryPage() {
                     </div>
                     
                     {item.score !== undefined && item.score !== null && (
-                      <div className="text-[28px] font-black tabular-nums tracking-tighter leading-none drop-shadow-md shrink-0" style={{ color: item.color }}>
+                      <div className="text-[28px] font-black tabular-nums tracking-tighter leading-none drop-shadow-md shrink-0" style={{ color: ensureReadableAccent(item.color, "#c084fc") }}>
                         {typeof item.person1Score === "number" && typeof item.person2Score === "number"
                           ? `${item.person1Score}-${item.person2Score}`
                           : item.score}
@@ -434,8 +435,8 @@ export default function HistoryPage() {
           )}
           
           {!hasMore && history.length > 0 && (
-             <div className="w-full text-center py-8">
-               <span className="text-xs font-medium tracking-widest text-white/20 uppercase">{t.historyEnd}</span>
+             <div className="md:col-span-2 w-full text-center py-8">
+               <span className="text-xs font-medium tracking-widest text-white/40 uppercase">{t.historyEnd}</span>
              </div>
           )}
         </div>

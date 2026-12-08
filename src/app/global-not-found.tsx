@@ -1,10 +1,16 @@
 // Global 404 for URLs that don't match any route (root layout lives under app/[lang]).
 import "./globals.css";
 import Link from "next/link";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import type { Metadata } from "next";
 
-const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap" });
+const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter", display: "swap" });
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "404 — Page Not Found | VibeCheckr",
@@ -14,8 +20,8 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en" className={inter.className}>
-      <body className="min-h-dvh bg-[#050510] text-white flex flex-col items-center justify-center p-6 text-center">
+    <html lang="en" className={`${inter.variable} ${plusJakartaSans.variable} ${inter.className}`}>
+      <body className="min-h-dvh bg-[#06060e] text-white flex flex-col items-center justify-center p-6 text-center">
         <h1 className="text-8xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/10 mb-4 tracking-tighter">
           404
         </h1>

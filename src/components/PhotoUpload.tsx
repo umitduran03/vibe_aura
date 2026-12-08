@@ -2,17 +2,18 @@
 
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Camera, X, Loader2 } from "lucide-react";
+import { Camera, X, Loader2, Image as ImageIcon } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { compressAndEncodeImage } from "@/lib/services";
 import { hapticLight, hapticMedium } from "@/lib/haptics";
 import { useT } from "@/hooks/useT";
 
-export default function PhotoUpload() {
+export default function PhotoUpload({ fillHeight = false }: { fillHeight?: boolean }) {
   const photoUrl = useAppStore((s) => s.photoUrl);
   const isUploading = useAppStore((s) => s.isUploadingPhoto);
   const setPhotoUrl = useAppStore((s) => s.setPhotoUrl);
   const setIsUploading = useAppStore((s) => s.setIsUploadingPhoto);
+  const locale = useAppStore((s) => s.locale);
   const t = useT();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -96,7 +97,7 @@ export default function PhotoUpload() {
         setPhotoUrl(url);
         hapticMedium();
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.warn("Capacitor Camera unavailable, falling back to file input.", e);
       triggerWebFallback(sourceType);
     } finally {
@@ -112,8 +113,29 @@ export default function PhotoUpload() {
     setPhotoUrl(null);
   };
 
+  const handleTriggerUpload = (e: React.MouseEvent) => {
+    e.preventDefault();
+    hapticLight();
+
+    const cap =
+      typeof window !== "undefined"
+        ? (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+        : undefined;
+    const isNative = Boolean(cap?.isNativePlatform?.());
+    const isTouchDevice =
+      typeof window !== "undefined" &&
+      (window.innerWidth < 768 || "ontouchstart" in window || navigator.maxTouchPoints > 0);
+
+    if (!isNative && !isTouchDevice) {
+      triggerWebFallback("gallery");
+      return;
+    }
+
+    setIsModalOpen(true);
+  };
+
   return (
-    <div className="w-full">
+    <div className={`w-full ${fillHeight ? "h-full flex flex-col" : ""}`}>
       {/* Hidden file input — web fallback */}
       <input
         ref={fileInputRef}
@@ -132,12 +154,16 @@ export default function PhotoUpload() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="relative mx-auto h-28 w-28 rounded-2xl overflow-hidden glass"
+            className={
+              fillHeight
+                ? "relative w-full flex-1 min-h-[196px] max-h-[240px] rounded-xl overflow-hidden border border-white/15 bg-black/40"
+                : "relative mx-auto h-32 w-32 md:h-48 md:w-48 rounded-2xl overflow-hidden glass"
+            }
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photoUrl}
-              alt={useAppStore.getState().locale === "tr" ? "Yüklenen fotoğraf" : "Uploaded photo"}
+              alt={locale === "tr" ? "Yüklenen fotoğraf" : "Uploaded photo"}
               className="h-full w-full object-cover"
             />
             <motion.button
@@ -145,7 +171,7 @@ export default function PhotoUpload() {
               whileHover={{ scale: 1.1, boxShadow: "0 0 20px rgba(236, 72, 153, 0.8)", borderColor: "rgba(236, 72, 153, 0.6)" }}
               whileTap={{ scale: 0.9 }}
               className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full cursor-pointer z-10 transition-all duration-300 group"
-              aria-label={useAppStore.getState().locale === "tr" ? "Fotoğrafı Kaldır" : "Remove Photo"}
+              aria-label={locale === "tr" ? "Fotoğrafı Kaldır" : "Remove Photo"}
               style={{
                 background: "rgba(10, 10, 15, 0.6)",
                 backdropFilter: "blur(12px)",
@@ -167,24 +193,25 @@ export default function PhotoUpload() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={(e) => {
-              e.preventDefault();
-              setIsModalOpen(true);
-              hapticLight();
-            }}
+            whileTap={{ scale: 0.98 }}
+            onClick={handleTriggerUpload}
             onDragOver={(e) => {
               e.preventDefault();
               setDragOver(true);
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={handleDrop}
-            className={`
-              mx-auto flex h-28 w-28 cursor-pointer flex-col items-center justify-center
-              rounded-2xl transition-all duration-300
-              ${dragOver ? "glass-strong border-accent/40" : "glass"}
-              ${isUploading ? "pointer-events-none" : ""}
-            `}
+            className={
+              fillHeight
+                ? `w-full flex-1 min-h-[196px] cursor-pointer flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 transition-all duration-200 ${
+                    dragOver
+                      ? "bg-white/[0.06] border-accent/60"
+                      : "bg-black/20 border-white/15 hover:bg-white/[0.04] hover:border-accent/50"
+                  } ${isUploading ? "pointer-events-none" : ""}`
+                : `mx-auto flex h-32 w-32 md:h-48 md:w-full cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 hover:border-accent/50 transition-all duration-300 ${
+                    dragOver ? "glass-strong border-accent/60" : "glass"
+                  } ${isUploading ? "pointer-events-none" : ""}`
+            }
           >
             {isUploading ? (
               <motion.div
@@ -193,10 +220,24 @@ export default function PhotoUpload() {
               >
                 <Loader2 className="h-6 w-6 text-accent" />
               </motion.div>
+            ) : fillHeight ? (
+              <>
+                <div className="w-11 h-11 rounded-xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center text-purple-300 mb-1">
+                  <Camera className="h-5 w-5" />
+                </div>
+                <span className="text-sm text-white/85 font-semibold px-2 text-center">
+                  {locale === "tr" ? "Fotoğraf seç veya sürükle" : "Select or drop a photo"}
+                </span>
+                <span className="text-[11px] text-white/45 text-center px-2">
+                  {locale === "tr"
+                    ? "Anlık analiz edilir · Asla kaydedilmez"
+                    : "Analyzed instantly · Never stored"}
+                </span>
+              </>
             ) : (
               <>
-                <Camera className="h-6 w-6 text-text-secondary/60 mb-1" />
-                <span className="text-[10px] text-text-secondary/40 font-medium">
+                <Camera className="h-7 w-7 text-white/65 mb-2" />
+                <span className="text-xs text-white/65 font-medium px-3 text-center">
                   {t.photoLabel}
                 </span>
               </>
@@ -227,11 +268,11 @@ export default function PhotoUpload() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
                 transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="relative w-full max-w-[320px] bg-[#1c1c1e]/90 backdrop-blur-xl rounded-3xl p-6 pointer-events-auto border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
+                className="relative w-full max-w-[340px] surface-modal rounded-3xl p-6 pointer-events-auto"
               >
                 <button
                   onClick={() => { setIsModalOpen(false); hapticLight(); }}
-                  className="absolute top-4 right-4 p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors text-white/60 hover:text-white"
+                  className="absolute top-4 right-4 p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors text-white/60 hover:text-white cursor-pointer"
                   aria-label={useAppStore.getState().locale === "tr" ? "Fotoğraf Seçeneklerini Kapat" : "Close Photo Options"}
                 >
                   <X className="h-5 w-5" />
@@ -242,17 +283,19 @@ export default function PhotoUpload() {
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={() => handleCameraOption("camera")}
-                    className="w-full py-4 px-6 rounded-2xl flex items-center justify-between transition-transform active:scale-95"
-                    style={{ background: "linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(236,72,153,0.15) 100%)", border: "1px solid rgba(192,132,252,0.3)" }}
+                    className="w-full py-4 px-5 rounded-2xl flex items-center gap-3 transition-transform active:scale-95 cursor-pointer"
+                    style={{ background: "linear-gradient(135deg, rgba(139,92,246,0.16) 0%, rgba(236,72,153,0.16) 100%)", border: "1px solid rgba(192,132,252,0.32)" }}
                   >
+                    <Camera className="w-5 h-5 text-purple-300 shrink-0" />
                     <span className="text-[15px] font-bold text-white">{t.photoCamera}</span>
                   </button>
 
                   <button
                     onClick={() => handleCameraOption("gallery")}
-                    className="w-full py-4 px-6 rounded-2xl flex items-center justify-between transition-transform active:scale-95"
-                    style={{ background: "linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(236,72,153,0.15) 100%)", border: "1px solid rgba(192,132,252,0.3)" }}
+                    className="w-full py-4 px-5 rounded-2xl flex items-center gap-3 transition-transform active:scale-95 cursor-pointer"
+                    style={{ background: "linear-gradient(135deg, rgba(139,92,246,0.16) 0%, rgba(236,72,153,0.16) 100%)", border: "1px solid rgba(192,132,252,0.32)" }}
                   >
+                    <ImageIcon className="w-5 h-5 text-pink-300 shrink-0" />
                     <span className="text-[15px] font-bold text-white">{t.photoGallery}</span>
                   </button>
                 </div>

@@ -74,7 +74,7 @@ export default function OnboardingBanner() {
                 transition={{ duration: 2.5, repeat: Infinity, ease: "linear" }}
               />
 
-              <div className="relative px-4 py-3 flex items-center justify-between z-10">
+              <div className="relative max-w-3xl mx-auto w-full px-4 py-3 flex items-center justify-between z-10">
                 <div className="flex items-center gap-2">
                   <span className="text-[12px] sm:text-[13px] text-white/90 font-medium tracking-wide">
                     {t.onboardingBannerTeaser}
@@ -109,7 +109,7 @@ export default function OnboardingBanner() {
                   background: "linear-gradient(180deg, rgba(15,5,25,1) 0%, rgba(5,5,10,1) 100%)"
                 }}
               >
-                <div className="relative px-5 pt-5 pb-6">
+                <div className="relative max-w-3xl mx-auto w-full px-5 pt-5 pb-6">
                   {/* Background glow orbs */}
                   <div
                     className="absolute -top-6 right-0 w-[150px] h-[100px] rounded-full pointer-events-none"
@@ -151,7 +151,7 @@ export default function OnboardingBanner() {
                           className="space-y-3"
                         >
                           <h3 className="text-[14px] font-semibold text-white/70">{t.onboardingBannerStep1Title}</h3>
-                          <div className="flex flex-col gap-2">
+                          <div className="flex flex-col sm:flex-row gap-2.5">
                             {[
                               { label: t.onboardingBannerGuy, value: "Guy" },
                               { label: t.onboardingBannerGirl, value: "Girl" },
@@ -198,7 +198,7 @@ export default function OnboardingBanner() {
                               ← {t.back}
                             </button>
                           </div>
-                          <div className="flex flex-col gap-2">
+                          <div className="flex flex-col sm:flex-row gap-2.5">
                             {[
                               { label: t.onboardingBannerGuys, value: "Guys" },
                               { label: t.onboardingBannerGirls, value: "Girls" },

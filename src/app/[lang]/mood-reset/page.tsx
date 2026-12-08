@@ -66,14 +66,14 @@ export default async function MoodResetLanding({ params }: { params: Promise<{ l
   const isTr = lang === "tr";
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white selection:bg-emerald-500/30 overflow-x-hidden">
+    <div className="min-h-dvh bg-background text-white selection:bg-emerald-500/30 overflow-x-hidden">
       {/* Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-emerald-900/20 blur-[150px]" />
         <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-teal-900/10 blur-[150px]" />
       </div>
 
-      <div className="relative z-10 max-w-4xl mx-auto px-6 py-12 md:py-20">
+      <div className="relative z-10 max-w-4xl lg:max-w-5xl mx-auto px-6 py-12 md:py-20">
         {/* Navigation */}
         <div className="flex items-center gap-4 mb-16">
           <Link
@@ -123,8 +123,8 @@ export default async function MoodResetLanding({ params }: { params: Promise<{ l
             <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/30 to-teal-500/30 blur-3xl rounded-full" />
             <div className="relative aspect-[3/4] rounded-3xl overflow-hidden border border-emerald-500/20 shadow-[0_0_40px_rgba(52,211,153,0.2)] glass-strong flex items-center justify-center bg-black/40">
               <div className="text-center p-6 space-y-4">
-                <div className="text-7xl drop-shadow-[0_0_15px_rgba(52,211,153,0.8)]">
-                  🔋
+                <div className="w-20 h-20 rounded-2xl mx-auto bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shadow-[0_0_32px_rgba(52,211,153,0.3)]">
+                  <BatteryCharging className="w-10 h-10 text-emerald-400" />
                 </div>
                 <h3 className="text-xl font-black text-emerald-400">{isTr ? "Enerji Tükendi" : "Energy Depleted"}</h3>
                 <p className="text-sm text-white/60 font-medium leading-relaxed">

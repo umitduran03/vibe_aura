@@ -160,14 +160,14 @@ export default async function SituationshipClarifierLanding({ params }: { params
       ];
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white selection:bg-purple-500/30 overflow-x-hidden">
+    <div className="min-h-dvh bg-background text-white selection:bg-purple-500/30 overflow-x-hidden">
       {/* Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/20 blur-[150px]" />
         <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/10 blur-[150px]" />
       </div>
 
-      <div className="relative z-10 max-w-4xl mx-auto px-6 py-12 md:py-20">
+      <div className="relative z-10 max-w-4xl lg:max-w-5xl mx-auto px-6 py-12 md:py-20">
         {/* Navigation */}
         <div className="flex items-center gap-4 mb-16">
           <Link
@@ -186,7 +186,7 @@ export default async function SituationshipClarifierLanding({ params }: { params
         <div className="flex flex-col md:flex-row items-center gap-12 mb-24">
           <div className="flex-1 space-y-4 sm:space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-bold uppercase tracking-widest shadow-[0_0_15px_rgba(168,85,247,0.2)]">
-              <span className="text-base leading-none">🤡</span>
+              <MessageCircleHeart className="w-4 h-4" />
               <span>{isTr ? `"Biz şimdi neyiz?" Çözücü` : `The "What are we?" Decoder`}</span>
             </div>
             <h1 className="tracking-tight">
@@ -217,8 +217,8 @@ export default async function SituationshipClarifierLanding({ params }: { params
             <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/30 to-indigo-500/30 blur-3xl rounded-full" />
             <div className="relative aspect-[3/4] rounded-3xl overflow-hidden border border-purple-500/20 shadow-[0_0_40px_rgba(168,85,247,0.2)] glass-strong flex items-center justify-center bg-black/40">
               <div className="text-center p-6 space-y-4">
-                <div className="text-7xl drop-shadow-[0_0_15px_rgba(168,85,247,0.8)]">
-                  🤡
+                <div className="w-20 h-20 rounded-2xl mx-auto bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shadow-[0_0_32px_rgba(168,85,247,0.3)]">
+                  <MessageCircleHeart className="w-10 h-10 text-purple-300" />
                 </div>
                 <h3 className="text-xl font-black text-purple-400">{isTr ? "Teşhis: Delulu" : "Diagnosis: Delusion"}</h3>
                 <p className="text-sm text-white/60 font-medium leading-relaxed">

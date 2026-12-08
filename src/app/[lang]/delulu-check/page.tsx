@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Sparkles, SmartphoneNfc, Brain, MessageSquareWarning, ShieldAlert, Flame, CheckCircle, XCircle, HelpCircle } from "lucide-react";
+import { ArrowLeft, Sparkles, SmartphoneNfc, Brain, Flame, CheckCircle, XCircle, AlarmClock, FileText, Scale } from "lucide-react";
 import SeoFooter from "@/components/SeoFooter";
 import InArticleAd from "@/components/InArticleAd";
 import FeatureSeoContent from "@/components/FeatureSeoContent";
@@ -87,21 +87,21 @@ const stats = [
 
 const howItWorksSteps = [
   {
-    icon: "📋",
+    Icon: FileText,
     titleEn: "Describe the situation",
     titleTr: "Durumu anlat",
     descEn: "Paste their messages, describe their behavior, or explain the scenario that's keeping you up at night. The more detail, the sharper the read.",
     descTr: "Mesajlarını yapıştır, davranışlarını anlat ya da geceleri seni uyutmayan senaryoyu açıkla. Ne kadar detay, o kadar keskin yorum.",
   },
   {
-    icon: "🧠",
+    Icon: Brain,
     titleEn: "AI reads the receipts",
     titleTr: "Yapay zeka kanıtları okur",
     descEn: "The AI cross-references your story against real behavioral patterns, attachment styles, and red flag databases — not your hopeful interpretation.",
     descTr: "Yapay zeka anlattıklarını gerçek davranış kalıpları, bağlanma stilleri ve red flag veritabanıyla kıyaslar — senin umutlu yorumunla değil.",
   },
   {
-    icon: "⚖️",
+    Icon: Scale,
     titleEn: "Get the brutal verdict",
     titleTr: "Acımasız kararı al",
     descEn: "Delulu or valid? The AI delivers the unfiltered truth: a reality score, what the signs actually mean, and exactly what to do next.",
@@ -114,7 +114,7 @@ export default async function DeluluCheckLanding({ params }: { params: Promise<{
   const isTr = lang === "tr";
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white selection:bg-amber-500/30 overflow-x-hidden">
+    <div className="min-h-dvh bg-background text-white selection:bg-amber-500/30 overflow-x-hidden">
 
       {/* Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
@@ -123,7 +123,7 @@ export default async function DeluluCheckLanding({ params }: { params: Promise<{
         <div className="absolute top-[45%] left-[25%] w-[35%] h-[35%] rounded-full bg-orange-900/10 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 max-w-4xl mx-auto px-6 py-12 md:py-20">
+      <div className="relative z-10 max-w-4xl lg:max-w-5xl mx-auto px-6 py-12 md:py-20">
 
         {/* Navigation */}
         <div className="flex items-center gap-4 mb-16">
@@ -252,23 +252,28 @@ export default async function DeluluCheckLanding({ params }: { params: Promise<{
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
-            {howItWorksSteps.map((step, i) => (
-              <div
-                key={i}
-                className="relative p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-amber-500/30 hover:bg-white/[0.07] transition-all duration-300 group"
-              >
-                <div className="absolute -top-4 -left-4 w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-amber-500/30 group-hover:scale-110 transition-transform">
-                  {i + 1}
+            {howItWorksSteps.map((step, i) => {
+              const StepIcon = step.Icon;
+              return (
+                <div
+                  key={i}
+                  className="relative p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-amber-500/30 hover:bg-white/[0.07] transition-all duration-300 group"
+                >
+                  <div className="absolute -top-4 -left-4 w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-amber-500/30 group-hover:scale-110 transition-transform">
+                    {i + 1}
+                  </div>
+                  <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mb-4 mt-2">
+                    <StepIcon className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2 group-hover:text-amber-300 transition-colors">
+                    {isTr ? step.titleTr : step.titleEn}
+                  </h3>
+                  <p className="text-white/60 text-sm leading-relaxed">
+                    {isTr ? step.descTr : step.descEn}
+                  </p>
                 </div>
-                <div className="text-3xl mb-4 mt-2">{step.icon}</div>
-                <h3 className="text-lg font-bold text-white mb-2 group-hover:text-amber-300 transition-colors">
-                  {isTr ? step.titleTr : step.titleEn}
-                </h3>
-                <p className="text-white/60 text-sm leading-relaxed">
-                  {isTr ? step.descTr : step.descEn}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -417,7 +422,9 @@ export default async function DeluluCheckLanding({ params }: { params: Promise<{
 
         {/* ── BOTTOM CTA ── */}
         <div className="text-center p-10 rounded-3xl bg-gradient-to-br from-amber-950/60 to-black border border-amber-900/50 shadow-[0_0_60px_rgba(217,119,6,0.15)] mt-8">
-          <div className="text-5xl mb-6">⏰</div>
+          <div className="w-16 h-16 rounded-2xl mx-auto mb-6 bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shadow-[0_0_28px_rgba(245,158,11,0.25)]">
+            <AlarmClock className="w-8 h-8 text-amber-400" />
+          </div>
           <h2 className="text-3xl md:text-4xl font-black text-white mb-4 tracking-tight">
             {isTr ? "Uyanma vakti geldi." : "Time to wake up."}
           </h2>

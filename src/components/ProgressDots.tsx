@@ -6,12 +6,13 @@ import { TOTAL_STEPS } from "@/lib/constants";
 interface ProgressDotsProps {
   currentStep: number;
   totalOverride?: number;
+  compact?: boolean;
 }
 
-export default function ProgressDots({ currentStep, totalOverride }: ProgressDotsProps) {
+export default function ProgressDots({ currentStep, totalOverride, compact = false }: ProgressDotsProps) {
   const steps = totalOverride ?? TOTAL_STEPS;
   return (
-    <div className="flex items-center justify-center gap-3 py-6">
+    <div className={`flex items-center justify-center gap-3 ${compact ? "py-1" : "py-3"}`}>
       {Array.from({ length: steps }).map((_, index) => {
         const isActive = index === currentStep;
         const isPast = index < currentStep;
@@ -21,7 +22,7 @@ export default function ProgressDots({ currentStep, totalOverride }: ProgressDot
             key={index}
             className="relative"
             animate={{
-              scale: isActive ? 1 : 0.8,
+              scale: isActive ? 1 : 0.85,
             }}
             transition={{ type: "spring", stiffness: 500, damping: 30 }}
           >
@@ -30,8 +31,8 @@ export default function ProgressDots({ currentStep, totalOverride }: ProgressDot
                 isActive
                   ? "bg-accent"
                   : isPast
-                  ? "bg-accent/50"
-                  : "bg-glass-border"
+                  ? "bg-accent/55"
+                  : "bg-white/15"
               }`}
               animate={{
                 width: isActive ? 32 : 8,
@@ -41,7 +42,7 @@ export default function ProgressDots({ currentStep, totalOverride }: ProgressDot
             />
             {isActive && (
               <motion.div
-                className="absolute inset-0 rounded-full bg-accent/30 blur-sm"
+                className="absolute inset-0 rounded-full bg-accent/35 blur-sm"
                 animate={{
                   width: 32,
                   height: 8,

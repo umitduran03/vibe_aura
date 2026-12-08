@@ -174,7 +174,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
   };
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white">
+    <div className="min-h-dvh bg-background text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
@@ -185,7 +185,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
         <div className="absolute bottom-0 left-0 w-96 h-96 rounded-full bg-purple-600/10 blur-[140px]" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-2xl px-6 py-12">
+      <div className="relative z-10 mx-auto max-w-2xl lg:max-w-3xl px-6 py-12">
         {/* ─── Header ─── */}
         <Link
           href={`/${resolvedParams.lang}`}

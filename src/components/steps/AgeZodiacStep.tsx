@@ -21,7 +21,7 @@ export default function AgeZodiacStep({
   const t = useT();
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-7 lg:gap-6">
       <AgeSelector
         selectedAge={selectedAge}
         onAgeChange={onAgeChange}
@@ -29,10 +29,10 @@ export default function AgeZodiacStep({
         delay={0.2}
       />
 
-      {/* ─── Zodiac Scroll-to-Select Picker ─── */}
-      <div className="flex flex-col items-center">
+      {/* ─── Zodiac Scroll-to-Select Picker / Desktop Constellation Grid ─── */}
+      <div className="flex flex-col items-center w-full">
         <motion.h2
-          className="text-center text-sm font-semibold text-white/90 tracking-wide uppercase mb-4"
+          className="text-center text-xs font-semibold text-white/75 tracking-widest uppercase mb-3"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
@@ -43,6 +43,7 @@ export default function AgeZodiacStep({
         <ZodiacScrollPicker
           selectedZodiac={selectedZodiac}
           onZodiacChange={onZodiacChange}
+          allowDesktopGrid
         />
       </div>
     </div>

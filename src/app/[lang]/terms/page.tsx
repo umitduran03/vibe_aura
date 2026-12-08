@@ -148,7 +148,7 @@ export default async function TermsPage({ params }: { params: Promise<{ lang: st
   };
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white">
+    <div className="min-h-dvh bg-background text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
@@ -159,7 +159,7 @@ export default async function TermsPage({ params }: { params: Promise<{ lang: st
         <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-pink-600/8 blur-[140px]" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-2xl px-6 py-12">
+      <div className="relative z-10 mx-auto max-w-2xl lg:max-w-3xl px-6 py-12">
         {/* ─── Header ─── */}
         <Link
           href={`/${resolvedParams.lang}`}

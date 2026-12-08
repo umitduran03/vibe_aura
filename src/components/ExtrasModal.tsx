@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Camera, Loader2, ImagePlus, Trash2 } from "lucide-react";
+import { X, Camera, Loader2, ImagePlus, Trash2, HeartCrack, Zap, BatteryCharging, Smartphone, MessageSquareQuote, ScanSearch } from "lucide-react";
 import { useAppStore, type ExtrasType } from "@/store/useAppStore";
 import { compressAndEncodeImage } from "@/lib/services";
 import { hapticLight, hapticMedium } from "@/lib/haptics";
@@ -74,13 +74,13 @@ export default function ExtrasModal() {
     ],
   };
 
-  const META: Record<ExtrasType, { title:string; emoji:string; subtitle:string; cost:number; color:string }> = {
-    "toxic-ex": { title: t.extrasToxicTitle, emoji:"💀", subtitle:isTr ? "Şu red flag'leri bir tarayalım..." : "Let's scan those red flags...", cost:EXTRAS_TOKEN_COSTS["toxic-ex"], color:"#ef4444" },
-    situationship: { title: t.extrasSitTitle, emoji:"🤡", subtitle:isTr ? "Ne olduğunuzu çözüyoruz..." : "Decoding what you are...", cost:EXTRAS_TOKEN_COSTS.situationship, color:"#d946ef" },
-    "mood-reset": { title: t.extrasMoodTitle, emoji:"🔋", subtitle:isTr ? "Acil vibe kontrolü..." : "Emergency vibe check...", cost:EXTRAS_TOKEN_COSTS["mood-reset"], color:"#06b6d4" },
-    "delulu-check": { title: t.extrasDeluluTitle, emoji:"📱", subtitle:isTr ? "Gerçeklerle yüzleşme zamanı..." : "Time for a reality check...", cost:EXTRAS_TOKEN_COSTS["delulu-check"], color:"#f59e0b" },
-    "rizz-architect": { title: t.extrasRizzTitle, emoji:"💬", subtitle:isTr ? "Mükemmel cevabı hazırlıyoruz..." : "Crafting the perfect reply...", cost:EXTRAS_TOKEN_COSTS["rizz-architect"], color:"#8b5cf6" },
-    "profile-autopsy": { title: isTr ? "Profil Otopsisi" : "Profile Autopsy", emoji:"🔬", subtitle:isTr ? "Profil masaya yatıyor..." : "Your profile, under the microscope...", cost:EXTRAS_TOKEN_COSTS["profile-autopsy"], color:"#7c3aed" },
+  const META: Record<ExtrasType, { title:string; Icon: typeof Zap; subtitle:string; cost:number; color:string }> = {
+    "toxic-ex": { title: t.extrasToxicTitle, Icon: HeartCrack, subtitle:isTr ? "Şu red flag'leri bir tarayalım..." : "Let's scan those red flags...", cost:EXTRAS_TOKEN_COSTS["toxic-ex"], color:"#ef4444" },
+    situationship: { title: t.extrasSitTitle, Icon: Zap, subtitle:isTr ? "Ne olduğunuzu çözüyoruz..." : "Decoding what you are...", cost:EXTRAS_TOKEN_COSTS.situationship, color:"#d946ef" },
+    "mood-reset": { title: t.extrasMoodTitle, Icon: BatteryCharging, subtitle:isTr ? "Acil vibe kontrolü..." : "Emergency vibe check...", cost:EXTRAS_TOKEN_COSTS["mood-reset"], color:"#06b6d4" },
+    "delulu-check": { title: t.extrasDeluluTitle, Icon: Smartphone, subtitle:isTr ? "Gerçeklerle yüzleşme zamanı..." : "Time for a reality check...", cost:EXTRAS_TOKEN_COSTS["delulu-check"], color:"#f59e0b" },
+    "rizz-architect": { title: t.extrasRizzTitle, Icon: MessageSquareQuote, subtitle:isTr ? "Mükemmel cevabı hazırlıyoruz..." : "Crafting the perfect reply...", cost:EXTRAS_TOKEN_COSTS["rizz-architect"], color:"#8b5cf6" },
+    "profile-autopsy": { title: isTr ? "Profil Otopsisi" : "Profile Autopsy", Icon: ScanSearch, subtitle:isTr ? "Profil masaya yatıyor..." : "Your profile, under the microscope...", cost:EXTRAS_TOKEN_COSTS["profile-autopsy"], color:"#7c3aed" },
   };
 
   const isOpen = useAppStore((s) => s.isExtrasModalOpen);
@@ -111,6 +111,7 @@ export default function ExtrasModal() {
   const cfg = META[extrasType];
   const fields = FIELDS[extrasType];
   if (!cfg || !fields) return null;
+  const HeaderIcon = cfg.Icon;
 
   const handleClose = () => { hapticLight(); close(false); setForm({}); setPhotos({}); setScreenshots([]); };
 
@@ -178,27 +179,36 @@ export default function ExtrasModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div className="fixed inset-0 z-50 flex items-end justify-center"
+        <motion.div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
           initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
           <motion.div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={handleClose}
             initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} />
-          <motion.div className="relative w-full max-w-[430px] max-h-[85dvh] rounded-t-3xl overflow-hidden"
+          <motion.div className="relative w-full max-w-[440px] sm:max-w-lg md:max-w-xl max-h-[88dvh] rounded-t-3xl sm:rounded-3xl surface-modal overflow-hidden"
             initial={{y:"100%"}} animate={{y:0}} exit={{y:"100%"}}
-            transition={{type:"spring",damping:30,stiffness:300}}
-            style={{background:"linear-gradient(180deg,rgba(25,25,35,0.98),rgba(10,10,18,0.99))",border:"1px solid rgba(255,255,255,0.08)",borderBottom:"none"}}>
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-20 rounded-full" style={{background:cfg.color}} />
-            <div className="flex justify-center pt-3 pb-1"><div className="w-10 h-1 rounded-full bg-white/20" /></div>
-            <div className="flex items-center justify-between px-5 py-3">
+            transition={{type:"spring",damping:30,stiffness:300}}>
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-24 rounded-full" style={{background:cfg.color}} />
+            <div className="flex sm:hidden justify-center pt-3 pb-1"><div className="w-10 h-1 rounded-full bg-white/20" /></div>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
               <div className="flex items-center gap-3">
-                <span className="text-3xl">{cfg.emoji}</span>
-                <div><h2 className="text-[16px] font-bold text-white/90">{cfg.title}</h2>
-                <p className="text-[11px] text-white/40">{cfg.subtitle}</p></div>
+                <div
+                  className="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: `${cfg.color}18`,
+                    borderColor: `${cfg.color}38`,
+                  }}
+                >
+                  <HeaderIcon className="w-5 h-5" style={{ color: cfg.color }} />
+                </div>
+                <div>
+                  <h2 className="font-display text-base sm:text-lg font-bold text-white/95">{cfg.title}</h2>
+                  <p className="text-xs text-white/60">{cfg.subtitle}</p>
+                </div>
               </div>
-              <button onClick={handleClose} aria-label="Close" className="p-2 rounded-full bg-white/5 border border-white/10 text-white/50 hover:text-white transition-colors cursor-pointer">
+              <button onClick={handleClose} aria-label="Close" className="p-2 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-white transition-colors cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="px-5 pb-8 overflow-y-auto max-h-[60dvh] space-y-4">
+            <div className="px-5 py-4 pb-8 overflow-y-auto max-h-[65dvh] space-y-4">
               {fields.map((f, fieldIndex) => (
                 <div key={f.key}>
                   {/* OR Separator for delulu-check between screenshots and chat text */}
@@ -210,7 +220,7 @@ export default function ExtrasModal() {
                     </div>
                   )}
 
-                  <label className="block text-[12px] font-semibold text-white/60 mb-1.5 tracking-wide uppercase">{f.label}</label>
+                  <label className="block text-[12px] font-semibold text-white/70 mb-1.5 tracking-wide uppercase">{f.label}</label>
 
                   {/* Multi-photo upload for screenshots */}
                   {f.type==="multi-photo" && (
@@ -264,14 +274,14 @@ export default function ExtrasModal() {
                   )}
 
                   {f.type==="select"&&<select value={form[f.key]||""} onChange={e=>setForm(p=>({...p,[f.key]:e.target.value}))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[14px] text-white/90 appearance-none focus:outline-none focus:border-white/20">
-                    <option value="" disabled className="bg-[#1a1a2e]">{t.extrasModalSelect}</option>
-                    {f.options?.map(o=><option key={o} value={o} className="bg-[#1a1a2e]">{o}</option>)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white/90 appearance-none focus:outline-none focus:border-white/25">
+                    <option value="" disabled className="bg-[#121022]">{t.extrasModalSelect}</option>
+                    {f.options?.map(o=><option key={o} value={o} className="bg-[#121022]">{o}</option>)}
                   </select>}
                   {f.type==="text"&&<input type="text" value={form[f.key]||""} onChange={e=>setForm(p=>({...p,[f.key]:e.target.value}))}
-                    placeholder={f.placeholder} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[14px] text-white/90 placeholder:text-white/25 focus:outline-none focus:border-white/20" />}
+                    placeholder={f.placeholder} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white/90 placeholder:text-white/35 focus:outline-none focus:border-white/25" />}
                   {f.type==="textarea"&&<textarea value={form[f.key]||""} onChange={e=>setForm(p=>({...p,[f.key]:e.target.value}))}
-                    placeholder={f.placeholder} rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[14px] text-white/90 placeholder:text-white/25 focus:outline-none focus:border-white/20 resize-none" />}
+                    placeholder={f.placeholder} rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white/90 placeholder:text-white/35 focus:outline-none focus:border-white/25 resize-none" />}
                   {f.type==="photo"&&<div>
                     <input type="file" accept="image/*" className="hidden" ref={el=>{refs.current[f.key]=el}}
                       onChange={e=>{const file=e.target.files?.[0]; if(file) upload(f.key,file);}} />

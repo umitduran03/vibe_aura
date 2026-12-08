@@ -15,6 +15,8 @@ import { usePathname } from "next/navigation";
  * - Her sayfa/route değişiminde yeniden mount olur, yeni reklam varsa tekrar belirir.
  */
 
+const ADS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_ADS === "true";
+
 export default function StickyAdBanner() {
   const [bannerHeight, setBannerHeight] = useState(96);
   const [filled,  setFilled]  = useState(false);
@@ -39,10 +41,9 @@ export default function StickyAdBanner() {
 
   /* Masaüstü ve Yükseklik tespiti */
   useEffect(() => {
+    if (!ADS_ENABLED) return;
     const check = () => {
       setDesktop(window.innerWidth >= 1024);
-      // Ekran genişliği 640px'den küçükse reklam kutusunu 72px'e daralt (50px banner + boşluklar için ideal)
-      // Daha büyükse 96px olarak bırak.
       setBannerHeight(window.innerWidth < 640 ? 72 : 96);
     };
     check();
@@ -52,7 +53,7 @@ export default function StickyAdBanner() {
 
   /* AdSense'i tetikle ve dolu/boş durumu dinle */
   useEffect(() => {
-    if (desktop || isSeoPage || !insRef.current) return;
+    if (!ADS_ENABLED || desktop || isSeoPage || !insRef.current) return;
 
     try {
       // Zaten başlatılmışsa tekrar push etme (Strict Mode / hot-reload koruması)
@@ -83,6 +84,7 @@ export default function StickyAdBanner() {
 
   /* Body padding yönetimi */
   useEffect(() => {
+    if (!ADS_ENABLED) return;
     const show = filled && !closed && !desktop;
     document.body.style.paddingBottom = show ? `${TOTAL_OFFSET}px` : "";
     return () => { document.body.style.paddingBottom = ""; };
@@ -93,7 +95,7 @@ export default function StickyAdBanner() {
     document.body.style.paddingBottom = "";
   };
 
-  if (desktop || isSeoPage) return null;
+  if (!ADS_ENABLED || desktop || isSeoPage) return null;
 
   return (
     <div
@@ -118,7 +120,7 @@ export default function StickyAdBanner() {
       <div
         style={{
           width: "100%",
-          maxWidth: "430px",
+          maxWidth: "640px",
           height: `${bannerHeight}px`,
           background: "rgba(5,5,16,0.97)",
           borderTop: filled && !closed ? "1px solid rgba(255,255,255,0.09)" : "none",

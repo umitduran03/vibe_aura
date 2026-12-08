@@ -1,7 +1,40 @@
 import Link from "next/link";
+import {
+  Flame,
+  Brain,
+  Swords,
+  Heart,
+  Skull,
+  HelpCircle,
+  HeartHandshake,
+  Compass,
+  ScanSearch,
+  Users,
+  HeartOff,
+  MessageSquareQuote,
+  BatteryCharging,
+  Sparkles,
+} from "lucide-react";
 
 interface Props {
   lang: "en" | "tr";
+}
+
+function getFeatureIcon(href: string) {
+  if (href.includes("ai-roast-me")) return Flame;
+  if (href.includes("delulu-check")) return Brain;
+  if (href.includes("aura-battle")) return Swords;
+  if (href.includes("duo-compatibility")) return Heart;
+  if (href.includes("toxic-ex-scanner")) return Skull;
+  if (href.includes("situationship-clarifier")) return HelpCircle;
+  if (href.includes("crush-calculator")) return HeartHandshake;
+  if (href.includes("soulmate-radar")) return Compass;
+  if (href.includes("profile-autopsy")) return ScanSearch;
+  if (href.includes("bff-vibe-check")) return Users;
+  if (href.includes("ex-compatibility")) return HeartOff;
+  if (href.includes("reply-guru")) return MessageSquareQuote;
+  if (href.includes("mood-reset")) return BatteryCharging;
+  return Sparkles;
 }
 
 const seoContent = {
@@ -245,7 +278,7 @@ export default function HomeSeoContent({ lang }: Props) {
     <section
       id="vibe-seo-hub"
       aria-label={c.heading}
-      className="relative z-10 mx-auto w-full max-w-[430px] px-5 pt-6 pb-16 border-t border-white/[0.08] text-white/70"
+      className="relative z-10 mx-auto w-full max-w-[460px] md:max-w-[760px] lg:max-w-[1100px] xl:max-w-[1180px] px-5 md:px-8 pt-10 pb-20 border-t border-white/[0.08] text-white/75"
     >
       <script
         type="application/ld+json"
@@ -253,39 +286,40 @@ export default function HomeSeoContent({ lang }: Props) {
       />
 
       {/* Hero Intro */}
-      <header className="mb-8 rounded-2xl bg-gradient-to-br from-purple-500/[0.08] via-pink-500/[0.05] to-transparent border border-purple-500/20 p-4">
-        <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-purple-300 bg-purple-500/15 border border-purple-500/30 rounded-full px-2.5 py-0.5 mb-2.5">
-          ✨ {c.badge}
+      <header className="mb-10 rounded-3xl bg-gradient-to-br from-purple-500/[0.09] via-pink-500/[0.05] to-transparent border border-purple-500/20 p-5 md:p-8">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-purple-200 bg-purple-500/15 border border-purple-500/30 rounded-full px-3 py-1 mb-3">
+          <Sparkles className="w-3.5 h-3.5 text-purple-300" />
+          {c.badge}
         </span>
-        <h1 className="text-base font-extrabold text-white tracking-tight leading-snug mb-2">
+        <h1 className="font-display text-lg sm:text-xl md:text-2xl font-bold text-white tracking-tight leading-snug mb-2.5">
           {c.heading}
         </h1>
-        <p className="text-xs text-white/65 leading-relaxed">
+        <p className="text-xs sm:text-sm text-white/70 leading-relaxed max-w-3xl">
           {c.tagline}
         </p>
       </header>
 
       {/* What is Vibe Check & 3 Steps */}
-      <section className="mb-8">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-purple-300/90 mb-2">
+      <section className="mb-10">
+        <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-purple-300/90 mb-2">
           {c.whatIsTitle}
         </h2>
-        <p className="text-xs text-white/55 leading-relaxed mb-4">
+        <p className="text-xs sm:text-sm text-white/65 leading-relaxed mb-5 max-w-4xl">
           {c.whatIsDesc}
         </p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-5">
           {c.steps.map((s) => (
             <div
               key={s.step}
-              className="rounded-xl bg-white/[0.03] border border-white/[0.07] p-2.5"
+              className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 md:p-5"
             >
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-bold mb-1.5">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-purple-500/20 text-purple-200 text-xs font-bold mb-2">
                 {s.step}
               </span>
-              <h3 className="text-[11px] font-bold text-white/85 leading-tight mb-1">
+              <h3 className="text-sm font-bold text-white/90 leading-tight mb-1.5">
                 {s.title}
               </h3>
-              <p className="text-[10px] text-white/45 leading-snug">
+              <p className="text-xs sm:text-[13px] text-white/65 leading-relaxed">
                 {s.desc}
               </p>
             </div>
@@ -294,41 +328,48 @@ export default function HomeSeoContent({ lang }: Props) {
       </section>
 
       {/* 13 Tools Grid */}
-      <section className="mb-8">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-white/50 mb-3">
+      <section className="mb-10">
+        <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white/65 mb-4">
           {c.featuresTitle}
         </h2>
-        <ul className="grid grid-cols-2 gap-2 list-none p-0 m-0">
-          {c.features.map((f) => (
-            <li key={f.href}>
-              <Link
-                href={f.href}
-                className="block h-full rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2.5 hover:bg-white/[0.07] hover:border-purple-500/30 transition-colors"
-              >
-                <strong className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
-                  <span>{f.emoji}</span>
-                  <span>{f.name}</span>
-                </strong>
-                <span className="block text-[11px] text-white/45 mt-1 leading-snug line-clamp-2">
-                  {f.desc}
-                </span>
-              </Link>
-            </li>
-          ))}
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 list-none p-0 m-0">
+          {c.features.map((f) => {
+            const ToolIcon = getFeatureIcon(f.href);
+            return (
+              <li key={f.href}>
+                <Link
+                  href={f.href}
+                  className="flex items-start gap-3 h-full rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 hover:bg-white/[0.06] hover:border-purple-500/35 transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center shrink-0 mt-0.5">
+                    <ToolIcon className="w-4 h-4 text-purple-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <strong className="block text-sm font-semibold text-white/95">
+                      {f.name}
+                    </strong>
+                    <span className="block text-xs text-white/65 mt-1 leading-relaxed line-clamp-2">
+                      {f.desc}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
       {/* Trending Guides */}
-      <section className="mb-8">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-white/50 mb-3">
+      <section className="mb-10">
+        <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white/65 mb-4">
           {c.trendsTitle}
         </h2>
-        <ul className="flex flex-wrap gap-1.5 list-none p-0 m-0">
+        <ul className="flex flex-wrap gap-2 list-none p-0 m-0">
           {c.trends.map((t) => (
             <li key={t.href}>
               <Link
                 href={t.href}
-                className="inline-block rounded-full bg-white/[0.03] border border-white/[0.07] px-3 py-1 text-[11px] text-white/70 hover:text-white hover:border-purple-500/30 transition-colors"
+                className="inline-block rounded-full bg-white/[0.03] border border-white/[0.08] px-3.5 py-1.5 text-xs text-white/75 hover:text-white hover:border-purple-500/35 transition-colors"
               >
                 {t.name}
               </Link>
@@ -338,20 +379,20 @@ export default function HomeSeoContent({ lang }: Props) {
       </section>
 
       {/* FAQ Section */}
-      <section className="mb-8">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-white/50 mb-3">
+      <section className="mb-10">
+        <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white/65 mb-4">
           {c.faqTitle}
         </h2>
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-4">
           {c.faqs.map((faq) => (
             <div
               key={faq.q}
-              className="rounded-xl bg-white/[0.03] border border-white/[0.07] p-3"
+              className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 md:p-5"
             >
-              <h3 className="text-xs font-semibold text-white/85 mb-1">
+              <h3 className="text-sm font-semibold text-white/95 mb-1.5">
                 {faq.q}
               </h3>
-              <p className="text-[11px] text-white/50 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-white/65 leading-relaxed">
                 {faq.a}
               </p>
             </div>
@@ -360,16 +401,16 @@ export default function HomeSeoContent({ lang }: Props) {
       </section>
 
       {/* Vibe Dictionary Box */}
-      <section className="mb-8 rounded-xl bg-white/[0.03] border border-white/[0.07] p-3.5">
-        <h2 className="text-xs font-semibold text-white/85 mb-1">
+      <section className="mb-10 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-5">
+        <h2 className="text-sm font-semibold text-white/95 mb-1.5">
           {c.dictionaryTitle}
         </h2>
-        <p className="text-[11px] text-white/50 leading-relaxed mb-2">
+        <p className="text-xs sm:text-sm text-white/65 leading-relaxed mb-3 max-w-3xl">
           {c.dictionaryDesc}
         </p>
         <Link
           href={c.dictionaryHref}
-          className="inline-block text-[11px] font-semibold text-purple-300 hover:text-purple-200 transition-colors"
+          className="inline-block text-xs font-semibold text-purple-300 hover:text-purple-200 transition-colors"
         >
           {c.dictionaryTitle} →
         </Link>
@@ -378,7 +419,7 @@ export default function HomeSeoContent({ lang }: Props) {
       {/* Bottom Resource Nav */}
       <nav
         aria-label={c.resourcesTitle}
-        className="pt-4 border-t border-white/[0.06] flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/45"
+        className="pt-5 border-t border-white/[0.08] flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/60"
       >
         <Link href={`/${lang}/trends`} className="hover:text-white/80 transition-colors">
           {c.allTrendsLabel}

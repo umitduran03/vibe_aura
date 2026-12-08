@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { useT } from "@/hooks/useT";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -45,7 +46,7 @@ export default function PaymentSuccessPage() {
   }, []);
 
   return (
-    <main className="relative mx-auto w-full max-w-[430px] min-h-dvh overflow-hidden flex flex-col items-center justify-center p-6 text-center select-none">
+    <main className="relative mx-auto w-full max-w-md md:max-w-lg min-h-dvh overflow-hidden flex flex-col items-center justify-center p-6 text-center select-none">
       
       {/* ─── Premium Background Effects ─── */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[400px] h-[400px] bg-purple-600/15 blur-[120px] rounded-full -z-10 animate-aura-pulse" />
@@ -144,9 +145,10 @@ export default function PaymentSuccessPage() {
       </motion.div>
 
       {/* Entertainment Badge */}
-      <div className="absolute bottom-6 left-0 w-full text-center opacity-20 z-10 pointer-events-none">
-        <span className="text-[9px] text-white tracking-wider">
-          🎭 For Entertainment Purposes Only
+      <div className="absolute bottom-6 left-0 w-full flex items-center justify-center gap-1.5 text-white/45 z-10 pointer-events-none">
+        <Sparkles className="w-3.5 h-3.5 text-purple-300" />
+        <span className="text-xs tracking-wider">
+          For Entertainment Purposes Only
         </span>
       </div>
 

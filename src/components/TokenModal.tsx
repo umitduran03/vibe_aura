@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Tv, Loader2, Check, Sparkles, Zap, Crown, Gift, Flame } from "lucide-react";
+import { X, Tv, Loader2, Check, Sparkles, Zap, Crown, Gift, Flame, Coins } from "lucide-react";
 import { hapticLight, hapticMedium } from "@/lib/haptics";
 import { useAppStore } from "@/store/useAppStore";
 import { Purchases } from "@revenuecat/purchases-capacitor";
@@ -568,10 +568,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="relative w-full max-w-[380px] glass-panel overflow-hidden"
-              style={{
-                background: "linear-gradient(170deg, rgba(35,35,45,0.94) 0%, rgba(12,12,18,0.98) 100%)",
-              }}
+              className={`relative w-full ${view === "store" ? "max-w-[400px] md:max-w-2xl" : "max-w-[390px] sm:max-w-md"} surface-modal rounded-3xl overflow-hidden`}
               initial={{ scale: 0.85, y: 30 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.85, y: 30 }}
@@ -627,11 +624,11 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                       className="text-center"
                     >
                       <motion.div
-                        className="text-5xl mb-4"
-                        animate={{ scale: [1, 1.1, 1], rotate: [0, 5, -5, 0] }}
+                        className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-amber-400/15 border border-amber-400/30 shadow-[0_0_28px_rgba(245,158,11,0.2)]"
+                        animate={{ scale: [1, 1.06, 1] }}
                         transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                       >
-                        🪙
+                        <Coins className="w-8 h-8 text-amber-300" />
                       </motion.div>
 
                       <h2 className="text-[22px] font-bold text-foreground mb-2 tracking-tight">
@@ -693,7 +690,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
 
                       {renderGuestLinkCard(true)}
 
-                      <div className="flex flex-col gap-2.5">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {storeTokenPackages.map((pkg) => {
                           const hasBadge = !!pkg.badge || pkg.popular;
                           const badgeLabel = pkg.badge || t.tokenModalPopular;
@@ -774,7 +771,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                       </div>
 
                       {/* VIP Packages */}
-                      <div className="flex flex-col gap-2.5">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {storeVipPackages.map((pkg) => (
                           <motion.button
                             key={pkg.id}
@@ -862,10 +859,10 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
                       )}
 
                       {/* Legal links — Apple Guideline 3.1.2 zorunlu */}
-                      <div className="mt-4 flex items-center justify-center gap-3 text-[10px] text-text-secondary/25">
-                        <a href={`/${locale}/privacy`} className="hover:text-text-secondary/50 transition-colors underline underline-offset-2">Privacy Policy</a>
+                      <div className="mt-4 flex items-center justify-center gap-3 text-[11px] text-white/45">
+                        <a href={`/${locale}/privacy`} className="hover:text-white/75 transition-colors underline underline-offset-2">Privacy Policy</a>
                         <span>·</span>
-                        <a href={`/${locale}/terms`} className="hover:text-text-secondary/50 transition-colors underline underline-offset-2">Terms of Service</a>
+                        <a href={`/${locale}/terms`} className="hover:text-white/75 transition-colors underline underline-offset-2">Terms of Service</a>
                       </div>
                     </motion.div>
                   )}

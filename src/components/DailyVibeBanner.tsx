@@ -154,7 +154,7 @@ export default function DailyVibeBanner() {
 
       const htmlToImage = await import("html-to-image");
       const blob = await htmlToImage.toBlob(bannerRef.current, {
-        backgroundColor: "#09090b",
+        backgroundColor: "#06060e",
         pixelRatio: 3,
         width: bannerRef.current.offsetWidth,
         filter: filter as any,
@@ -227,7 +227,7 @@ export default function DailyVibeBanner() {
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 }}
-      className="relative w-full overflow-hidden rounded-2xl glass-panel border border-white/10 p-4 mb-6 group cursor-default"
+      className="relative w-full overflow-hidden rounded-2xl glass-panel border border-white/10 p-3.5 sm:p-4 mb-4 group cursor-default"
       style={{
         background: "linear-gradient(135deg, rgba(139,92,246,0.08) 0%, rgba(236,72,153,0.03) 100%)",
       }}
@@ -285,7 +285,7 @@ export default function DailyVibeBanner() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 className="flex items-center gap-2 text-[13px]"
-                style={{ color: "rgba(161, 161, 170, 0.6)" }}
+                style={{ color: "rgba(180, 180, 198, 0.8)" }}
               >
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>{t.dailyLoading}</span>
@@ -334,7 +334,7 @@ export default function DailyVibeBanner() {
             className="flex items-center justify-end gap-1.5 select-none pt-3 mt-1 border-t border-white/5"
           >
             <WaveLogoIcon size={11} className="opacity-50" />
-            <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: "rgba(255,255,255,0.40)" }}>thevibecheckr.com</span>
+            <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: "rgba(255,255,255,0.55)" }}>thevibecheckr.com</span>
           </div>
         )}
       </div>

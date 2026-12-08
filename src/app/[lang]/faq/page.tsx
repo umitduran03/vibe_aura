@@ -212,7 +212,7 @@ export default function FAQPage() {
   ];
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white selection:bg-cyan-500/30">
+    <div className="min-h-dvh bg-background text-white selection:bg-cyan-500/30">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -224,7 +224,7 @@ export default function FAQPage() {
         <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/20 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 max-w-3xl mx-auto px-6 py-12 md:py-20">
+      <div className="relative z-10 max-w-3xl lg:max-w-4xl mx-auto px-6 py-12 md:py-20">
         {/* Header */}
         <motion.div
           initial={false}

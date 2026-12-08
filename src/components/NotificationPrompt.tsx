@@ -95,12 +95,7 @@ export default function NotificationPrompt() {
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
           >
             <div 
-              className="relative w-full max-w-sm glass-panel overflow-hidden pointer-events-auto p-6"
-              style={{
-                background: "linear-gradient(160deg, rgba(30,20,40,0.95) 0%, rgba(15,10,20,0.98) 100%)",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.1)",
-                borderColor: "rgba(255,255,255,0.1)"
-              }}
+              className="relative w-full max-w-sm surface-modal rounded-3xl overflow-hidden pointer-events-auto p-6"
             >
               {/* Close Button */}
               <button

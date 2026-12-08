@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Sparkles, Star, AlertTriangle, CheckCircle } from "lucide-react";
+import { ArrowLeft, Sparkles, Star, AlertTriangle, CheckCircle, ScanSearch } from "lucide-react";
 import SeoFooter from "@/components/SeoFooter";
 import FeatureSeoContent from "@/components/FeatureSeoContent";
 import InArticleAd from "@/components/InArticleAd";
@@ -116,7 +116,7 @@ export default async function ProfileAutopsyLanding({ params }: { params: Promis
   const isTr = lang === "tr";
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white selection:bg-violet-500/30 overflow-x-hidden">
+    <div className="min-h-dvh bg-background text-white selection:bg-violet-500/30 overflow-x-hidden">
       {/* Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[55%] h-[55%] rounded-full bg-violet-900/25 blur-[160px]" />
@@ -124,7 +124,7 @@ export default async function ProfileAutopsyLanding({ params }: { params: Promis
         <div className="absolute top-[40%] left-[30%] w-[30%] h-[30%] rounded-full bg-purple-900/15 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 max-w-4xl mx-auto px-6 py-12 md:py-20">
+      <div className="relative z-10 max-w-4xl lg:max-w-5xl mx-auto px-6 py-12 md:py-20">
         {/* Navigation */}
         <div className="flex items-center gap-4 mb-16">
           <Link
@@ -187,8 +187,8 @@ export default async function ProfileAutopsyLanding({ params }: { params: Promis
             <div className="absolute inset-0 bg-gradient-to-tr from-violet-500/30 to-indigo-500/30 blur-3xl rounded-full" />
             <div className="relative aspect-[3/4] rounded-3xl overflow-hidden border border-violet-500/20 shadow-[0_0_40px_rgba(124,58,237,0.2)] flex items-center justify-center bg-black/40">
               <div className="text-center p-6 space-y-5 w-full">
-                <div className="text-5xl mx-auto w-fit">
-                  🔬
+                <div className="w-16 h-16 rounded-2xl mx-auto bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shadow-[0_0_28px_rgba(124,58,237,0.3)]">
+                  <ScanSearch className="w-8 h-8 text-violet-300" />
                 </div>
                 <h3 className="text-lg font-black text-violet-300">
                   {isTr ? "Profil Otopsisi" : "Profile Autopsy"}

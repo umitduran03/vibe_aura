@@ -83,24 +83,52 @@ function parseBase64Image(photoBase64: string) {
   return { mimeType, base64Data };
 }
 
+type AIContentPart =
+  | { text: string; inlineData?: never }
+  | { inlineData: { data: string; mimeType: string }; text?: never };
+
+function getErrorInfo(err: unknown): { status?: number; code?: string | number; name?: string; message?: string } {
+  if (typeof err === "object" && err !== null) {
+    const rec = err as Record<string, unknown>;
+    return {
+      status: typeof rec.status === "number" ? rec.status : Number(rec.status) || undefined,
+      code: typeof rec.code === "string" || typeof rec.code === "number" ? rec.code : undefined,
+      name: typeof rec.name === "string" ? rec.name : undefined,
+      message: typeof rec.message === "string" ? rec.message : undefined,
+    };
+  }
+  return { message: String(err ?? "") };
+}
+
 /* =============================================
    OpenAI Format Converter (Groq & OpenRouter için)
    ============================================= */
-function formatOpenAIMessages(params: { contents: any[], systemInstruction: string }, isVision: boolean) {
+function formatOpenAIMessages(
+  params: { contents: AIContentPart[]; systemInstruction: string },
+  isVision: boolean
+): OpenAI.Chat.Completions.ChatCompletionMessageParam[] {
   const textParts = params.contents
-    .filter((part: any) => typeof part.text === "string")
-    .map((part: any) => part.text)
+    .filter((part): part is { text: string } => typeof part.text === "string")
+    .map((part) => part.text)
     .join("\n\n");
 
-  const messages: any[] = [
+  const hasImages = params.contents.some((part) => Boolean(part.inlineData));
+  const fallbackNoVisualOverride = !isVision && hasImages
+    ? "\n\n[CRITICAL TEXT-ONLY FALLBACK OVERRIDE: Image data cannot be processed by this text-only fallback model. Ignore any instructions asking you to inspect photos, facial expressions, eyes/gaze, posture, outfits, colors, lighting, or background. NEVER pretend you can see a photo or invent ANY visual/physical details in any JSON field (including title, aura_name, traits, toxicComment, redFlag, verdict, or analysis_text). Base 100% of your analysis strictly on the text inputs provided (age, zodiac sign, relationship status, and user notes/context).]"
+    : "";
+
+  const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
     {
       role: "system",
-      content: params.systemInstruction + "\n\nIMPORTANT: Your response must be ONLY valid JSON. No markdown, no code fences, no explanation text before or after the JSON."
+      content:
+        params.systemInstruction +
+        fallbackNoVisualOverride +
+        "\n\nIMPORTANT: Your response must be ONLY valid JSON. No markdown, no code fences, no explanation text before or after the JSON."
     }
   ];
 
   if (isVision) {
-    const contentArray: any[] = [{ type: "text", text: textParts }];
+    const contentArray: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [{ type: "text", text: textParts }];
     
     for (const part of params.contents) {
       if (part.inlineData) {
@@ -118,9 +146,8 @@ function formatOpenAIMessages(params: { contents: any[], systemInstruction: stri
       content: contentArray
     });
   } else {
-    const hasImages = params.contents.some((part: any) => part.inlineData);
     const imageNote = hasImages
-      ? "\n[NOTE: Photos were provided but cannot be processed in this fallback mode. Analyze based on the text data only and generate an equally entertaining response.]"
+      ? "\n[CRITICAL FALLBACK NOTE: Image data could not be processed in this text-only fallback mode. DO NOT pretend you can see the photo or invent any facial expressions, eyes, outfits, poses, lighting, or background details. Base 100% of your analysis strictly on the text fields provided above.]"
       : "";
       
     messages.push({
@@ -135,14 +162,14 @@ function formatOpenAIMessages(params: { contents: any[], systemInstruction: stri
 /* =============================================
    Ortak Deneme Motoru (retry + zaman bütçesi)
    ============================================= */
-type AIParams = { contents: any[]; systemInstruction: string };
+type AIParams = { contents: AIContentPart[]; systemInstruction: string };
 type AIResult = { text: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function isTimeoutError(err: any) {
-  const name = String(err?.name || "");
-  const msg = String(err?.message || "").toLowerCase();
+function isTimeoutError(err: unknown) {
+  const { name = "", message = "" } = getErrorInfo(err);
+  const msg = message.toLowerCase();
   return (
     name === "TimeoutError" ||
     name === "AbortError" ||
@@ -159,9 +186,9 @@ function isTimeoutError(err: any) {
  * - Zaman aşımı → HAYIR (model yavaş; tekrar beklemek bütçeyi yer, sıradaki modele geç)
  * - Diğer 4xx (404 model yok, 400 geçersiz istek) → HAYIR (tekrar denense de aynı sonuç)
  */
-function isRetryable(err: any) {
+function isRetryable(err: unknown) {
   if (isTimeoutError(err)) return false;
-  const status = Number(err?.status);
+  const { status } = getErrorInfo(err);
   if (!status || Number.isNaN(status)) return true;
   return status === 408 || status === 429 || status >= 500;
 }
@@ -184,7 +211,7 @@ async function tryModels(
   attemptCapMs: number,
   call: (model: string, timeoutMs: number) => Promise<string>
 ): Promise<AIResult> {
-  let lastError: any = new Error(`[${label}] time budget exhausted before any attempt`);
+  let lastError: unknown = new Error(`[${label}] time budget exhausted before any attempt`);
 
   for (const model of models) {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt++) {
@@ -196,16 +223,17 @@ async function tryModels(
         assertParsableJson(text);
         if (attempt > 1) console.log(`[${label}] ✓ ${model} ${attempt}. denemede başarılı`);
         return { text };
-      } catch (err: any) {
+      } catch (err: unknown) {
         lastError = err;
-        const code = err?.status || err?.code || err?.name || err?.message || "";
+        const info = getErrorInfo(err);
+        const code = info.status || info.code || info.name || info.message || "";
         const willRetry = attempt < MAX_ATTEMPTS_PER_MODEL && isRetryable(err);
         console.warn(
           `[${label}] ✗ ${model} deneme ${attempt} başarısız (${code})` +
             (willRetry ? ", tekrar deneniyor..." : ", sıradaki modele geçiliyor...")
         );
         if (!willRetry) break;
-        await sleep(err?.status === 429 ? 1500 : 500);
+        await sleep(info.status === 429 ? 1500 : 500);
       }
     }
   }
@@ -281,7 +309,7 @@ function runOpenRouter(params: AIParams, deadline: number, isVision: boolean) {
    sonrakilerin süresini yiyip toplamı 60 sn'yi aşmıyor.
    ============================================= */
 async function generateWithWaterfall(params: AIParams): Promise<AIResult> {
-  const hasImages = params.contents.some((p: any) => p.inlineData);
+  const hasImages = params.contents.some((p) => Boolean(p.inlineData));
   const mode = hasImages ? "foto" : "text";
   const start = Date.now();
   const deadline = start + WATERFALL_BUDGET_MS;
@@ -299,13 +327,13 @@ async function generateWithWaterfall(params: AIParams): Promise<AIResult> {
         { name: "OpenRouter", run: () => runOpenRouter(params, deadline, false) },
       ];
 
-  let firstError: any = null;
+  let firstError: unknown = null;
   for (const stage of stages) {
     try {
       const result = await stage.run();
       console.log(`[Waterfall/${mode}] ✅ ${stage.name} başarılı (${Date.now() - start}ms)`);
       return result;
-    } catch (err: any) {
+    } catch (err: unknown) {
       firstError ??= err;
       console.warn(`[Waterfall/${mode}] ⚠️ ${stage.name} başarısız, sıradakine geçiliyor...`);
     }
@@ -371,8 +399,33 @@ export async function POST(req: NextRequest) {
     const userId = body.userId;
     const locale: string = body.locale || "en";
 
+    const isDataImage = (val: unknown): val is string =>
+      typeof val === "string" && val.startsWith("data:");
+
+    const hasSoloPhoto = mode === "solo" && isDataImage(body.photoBase64);
+    const hasP1Photo = mode === "duo" && isDataImage(body.person1?.photoBase64);
+    const hasP2Photo = mode === "duo" && isDataImage(body.person2?.photoBase64);
+    const hasAnyDuoPhoto = hasP1Photo || hasP2Photo;
+    const hasBothDuoPhotos = hasP1Photo && hasP2Photo;
+
+    const hasExtrasPhoto = mode === "extras" && isDataImage(body.formData?.photo);
+    const hasExtrasYourPhoto = mode === "extras" && isDataImage(body.formData?.yourPhoto);
+    const hasExtrasTheirPhoto = mode === "extras" && isDataImage(body.formData?.theirPhoto);
+    const extrasScreenshots: string[] =
+      mode === "extras" && Array.isArray(body.formData?.screenshots)
+        ? body.formData.screenshots.filter(isDataImage)
+        : [];
+    const hasAnyExtrasImage =
+      hasExtrasPhoto || hasExtrasYourPhoto || hasExtrasTheirPhoto || extrasScreenshots.length > 0;
+
+    const requestHasAnyImage = hasSoloPhoto || hasAnyDuoPhoto || hasAnyExtrasImage;
+
+    const noPhotoGuard = locale === "tr"
+      ? "KESİN FOTOĞRAFSIZ ANALİZ KURALI (ÇOK ÖNEMLİ): Kullanıcı bu analiz için HİÇ FOTOĞRAF YÜKLEMEDİ. Sanki bir fotoğraf görüyormuşsun gibi yorum yapmak KESİNLİKLE YASAKTIR! Gözler, bakışlar ('dumanlı bakış', 'gizemli bakış' vb.), yüz ifadesi, gülüş, duruş/poz, kıyafet/renk/stil ('koyu tonlar', 'stil ikonu', 'gömlek/tişört' vb.), ışık, mekan/arka plan, ayna/selfie açısı veya fiziksel dış görünüş hakkında TEK BİR KELİME BİLE UYDURMA (başlık, aura_name, traits/etiketler, toxicComment, redFlag, verdict ve analysis_text dahil hiçbir JSON alanında görsel/fiziksel betimleme kullanma). Analizin %100'ünü SADECE kullanıcının verdiği gerçek bilgilere (yaş, burç karakteri ve gölge yönleri, ilişki durumu ve eklediği not/metin/bağlam) dayandır; bu bilgiler arasındaki psikolojik dinamikleri, çelişkileri ve enerjiyi derinlemesine çözümle."
+      : "STRICT NO-PHOTO RULE (CRITICAL): The user uploaded ZERO PHOTOS for this analysis. Pretending to see a photo or inventing ANY visual detail is STRICTLY FORBIDDEN! Do NOT mention eyes, gaze, facial expressions, smile, posture/pose, outfit/colors/fashion style, lighting, background, camera/selfie angle, or physical appearance in ANY JSON field (including title, aura_name, traits, toxicComment, redFlag, verdict, and analysis_text). Base 100% of your analysis strictly on the actual inputs provided (age, zodiac psychology & shadow traits, relationship status, and any user note/text/context), dissecting the behavioral interplay and contradictions among those details.";
+
     // Her istekte farklı bir gözlem merceği ve üslup nüansı seçerek (daily-vibe gibi) kelime tekrarını önle
-    const STYLE_LENSES_TR = [
+    const STYLE_LENSES_VISUAL_TR = [
       "Gözlem Odağı: Mikro ifadeler, bakışlardaki alt metin ve ilk 3 saniyede ortama yaydığı sessiz özgüven veya gerginlik.",
       "Gözlem Odağı: Dışarıya gösterdiği 'cool ve umursamaz' maske ile yakın çevresinin bildiği gerçek, duygusal veya kaotik iç dünyası arasındaki tezat.",
       "Gözlem Odağı: Sosyal ortamlardaki çekim gücü, insanları kendine bağlama tarzı ve ilişkilerde farkında olmadan kurduğu güç dengesi.",
@@ -380,7 +433,7 @@ export async function POST(req: NextRequest) {
       "Gözlem Odağı: Sezgisel zekası, insan sarraflığı, kimseye kolay kolay güvenmeyen seçici doğası ve gizli standartları.",
       "Gözlem Odağı: Romantik ve arkadaşlık dinamiklerindeki sadakat tarzı, sınırları ve enerjisini kimlere açıp kimlere kapattığı.",
     ];
-    const STYLE_LENSES_EN = [
+    const STYLE_LENSES_VISUAL_EN = [
       "Observational Lens: Micro-expressions, the subtext in their eyes, and the unspoken confidence or tension they project in the first 3 seconds.",
       "Observational Lens: The contrast between their 'cool, unbothered' public persona and the actual emotional or chaotic inner world only close friends see.",
       "Observational Lens: Social magnetism, how they naturally draw people in, and the subtle power dynamics they create in relationships.",
@@ -388,9 +441,26 @@ export async function POST(req: NextRequest) {
       "Observational Lens: Intuitive sharpness, how quickly they read people's intentions, their selective trust, and their hidden high standards.",
       "Observational Lens: Loyalty style in romance and friendships, personal boundaries, and who actually gets access to their real energy.",
     ];
-    const selectedLens = locale === "tr"
-      ? STYLE_LENSES_TR[Math.floor(Math.random() * STYLE_LENSES_TR.length)]
-      : STYLE_LENSES_EN[Math.floor(Math.random() * STYLE_LENSES_EN.length)];
+    const STYLE_LENSES_TEXT_TR = [
+      "Gözlem Odağı: Burç arketipinin gölge yönleri ile seçilen ilişki durumunun oluşturduğu psikolojik gerilim ve iç çelişkiler.",
+      "Gözlem Odağı: Dışarıya gösterdiği 'cool ve umursamaz' sosyal persona ile yakın çevresinin bildiği gerçek, duygusal veya kaotik iç dünyası arasındaki tezat.",
+      "Gözlem Odağı: Sosyal ortamlardaki iletişim stratejisi, bağlanma tarzı ve ilişkilerde farkında olmadan kurduğu güç dengesi.",
+      "Gözlem Odağı: Karar alma biçimi, aşırı düşünme (overthinking) döngüleri ve hayatı ciddiye alma veya tiye alma tarzı.",
+      "Gözlem Odağı: Sezgisel zekası, insan sarraflığı, kimseye kolay kolay güvenmeyen seçici doğası ve gizli standartları.",
+      "Gözlem Odağı: Romantik ve arkadaşlık dinamiklerindeki sadakat tarzı, sınırları ve enerjisini kimlere açıp kimlere kapattığı.",
+    ];
+    const STYLE_LENSES_TEXT_EN = [
+      "Observational Lens: The psychological tension between their zodiac shadow traits, current age stage, and chosen relationship status.",
+      "Observational Lens: The contrast between their 'cool, unbothered' social persona and the actual emotional or chaotic inner world only close friends see.",
+      "Observational Lens: Communication style, attachment tendencies, and the subtle power dynamics they create in relationships.",
+      "Observational Lens: Mental patterns, overthinking loops, and the specific way they romanticize or navigate everyday decisions.",
+      "Observational Lens: Intuitive sharpness, how quickly they read people's intentions, their selective trust, and their hidden high standards.",
+      "Observational Lens: Loyalty style in romance and friendships, personal boundaries, and who actually gets access to their real energy.",
+    ];
+    const activeLenses = locale === "tr"
+      ? (requestHasAnyImage ? STYLE_LENSES_VISUAL_TR : STYLE_LENSES_TEXT_TR)
+      : (requestHasAnyImage ? STYLE_LENSES_VISUAL_EN : STYLE_LENSES_TEXT_EN);
+    const selectedLens = activeLenses[Math.floor(Math.random() * activeLenses.length)];
 
     const isAuraBattleRequest = mode === "duo" && body.duoRelationType === "battle";
     const lensSuffix = isAuraBattleRequest ? "" : ` [${selectedLens}]`;
@@ -398,7 +468,7 @@ export async function POST(req: NextRequest) {
     // Dil yönergesi — Sabit parantez içi kelime listesi VERMEDEN (modelin hep aynı kelimelere takılmasını önlemek için) doğal Gen-Z üslubu talimatı
     const langInstruction = locale === "tr"
       ? `ZORUNLU DİL VE ÖZGÜNLÜK KURALI: Tüm yanıtı doğal, akıcı, zeki ve güncel bir Türkçe ile yaz. Direkt İngilizce çevirisi gibi duran yapay cümleler kurma. Güncel Türk Gen-Z ve sosyal medya dilini YERİNDE, DOZUNDA ve DOĞAL bir akışla kullan; hiçbir terimi yasaklama ama her analizde aynı birkaç argo kelimeyi papağan gibi tekrarlama. Kelime dağarcığını çok geniş tut; her seferinde karşındaki insanı gerçekten tanıyan zeki, esprili ve dobra bir yakın arkadaşıymış gibi taze benzetmeler ve nokta atışı tespitler yap. "Person 1", "Person 2", "Aries", "relationship", "single", "talking" gibi İngilizce durum/burç kelimelerini ASLA kullanma (1. Kişi, 2. Kişi, Koç burcu, bekar vb. olarak Türkçe yaz). KESİNLİKLE Farsça, Arapça veya başka bir alfabeden karakter kullanma.${lensSuffix}`
-      : `MANDATORY LANGUAGE & ORIGINALITY RULE: Write entirely in natural, sharp, witty modern English. Use authentic Gen-Z and social media slang NATURALLY and in moderation where it fits—do not force slang into every sentence or repeat the exact same catchphrases across readings. Keep your vocabulary wide, fresh, and unpredictable, writing like a perceptive, funny best friend who notices specific visual and behavioral details. NEVER use Persian, Arabic, or any non-Latin characters.${lensSuffix}`;
+      : `MANDATORY LANGUAGE & ORIGINALITY RULE: Write entirely in natural, sharp, witty modern English. Use authentic Gen-Z and social media slang NATURALLY and in moderation where it fits—do not force slang into every sentence or repeat the exact same catchphrases across readings. Keep your vocabulary wide, fresh, and unpredictable, writing like a perceptive, funny best friend who notices ${requestHasAnyImage ? "specific visual and behavioral details" : "specific psychological, astrological, and behavioral details"}. NEVER use Persian, Arabic, or any non-Latin characters.${lensSuffix}`;
 
     const tokenCost = getAnalysisTokenCost(mode, body.extrasType);
 
@@ -437,18 +507,26 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Insufficient tokens for Premium Extras." }, { status: 402 });
       }
 
+      const deluluEvidenceRule = extrasScreenshots.length > 0
+        ? (locale === "tr"
+            ? "Gönderilen mesaj ekran görüntülerini, metinleri ve bağlamı tarafsızca incele"
+            : "Examine the provided chat screenshots, texts, and context objectively")
+        : (locale === "tr"
+            ? "HİÇBİR ekran görüntüsü yüklenmedi — kullanıcı sadece mesaj metni/bağlam paylaştı. Sanki ekran görüntüsü görüyormuş gibi arayüz/saat/okundu bilgisi uydurma; SADECE yazılan metinleri ve verilen bağlamı analiz et"
+            : "NO screenshot image was uploaded — the user provided chat text/context only. Do NOT pretend to see screenshot UI, timestamps, or read receipts; analyze strictly the provided chat text, context, and zodiac details");
+
       const extrasSystemPrompts: Record<string, string> = locale === "tr" ? {
-        "toxic-ex": `Sen internetin en keskin gözlemli Kriz Merkezi analistisin. Görevin: eski sevgili durumunu tüm psikolojik detaylarıyla taramak, manipülasyon veya toksik döngüleri açıkça ortaya koymak ve mesaj atmadan önce sarsıcı bir gerçeklik kontrolü yapmak. Detaylı, özgün ve tatmin edici uzunlukta bir analiz yaz. ${langInstruction}`,
-        situationship: `Sen çok zeki ve dobra bir ilişki çözümleyicisisin. 'Biz şimdi neyiz?' belirsizliğini, karşı tarafın eylemleri ile sözleri arasındaki farkı okuyarak netleştir. Eğer karşı taraf gerçekten değer veriyor ve çaba gösteriyorsa hakkını ver; eğer oyalıyor ve yedekte tutuyorsa (breadcrumbing/hot-cold) acı gerçeği tüm çıplaklığıyla söyle. Detaylı ve tatmin edici uzunlukta bir analiz yaz. ${langInstruction}`,
-        "mood-reset": `Sen dobra, esprili ve ayakları yere basan bir mod sıfırlayıcısın. Kötü bir günü veya aşırı düşünme (overthinking) krizini dağıtacak gerçekçi bir perspektif ve hemen uygulanabilir 3 pratik adım ver. Mistisizm veya klişe motivasyon sözleri kullanma; saf gerçeklik ve zeki mizah kullan. Detaylı ve tatmin edici uzunlukta bir analiz yaz. ${langInstruction}`,
-        "delulu-check": `Sen keskin gözlemli bir gerçeklik kontrolü (Delulu Check) analistisin. Gönderilen mesaj ekran görüntülerini veya anlatılan durumu tarafsızca incele ve 0-100 arasında gerçekçi bir delulu_score hesapla. ÖNEMLİ: Eğer kanıtlarda karşı tarafın gerçek ilgisi, tutarlılığı ve yeşil bayrakları varsa düşük bir delulu puanı verip kullanıcının haklı olduğunu onayla; eğer kullanıcı bahaneler üretip karışık sinyallere tutunuyorsa yüksek puan verip sanrıyı yık. Detaylı ve tatmin edici uzunlukta bir analiz yaz. ${langInstruction}`,
+        "toxic-ex": `Sen internetin en keskin gözlemli Kriz Merkezi analistisin. Görevin: eski sevgili durumunu tüm psikolojik detaylarıyla taramak, manipülasyon veya toksik döngüleri açıkça ortaya koymak ve mesaj atmadan önce sarsıcı bir gerçeklik kontrolü yapmak. Detaylı, özgün ve tatmin edici uzunlukta bir analiz yaz.${hasExtrasPhoto ? "" : ` ${noPhotoGuard}`} ${langInstruction}`,
+        situationship: `Sen çok zeki ve dobra bir ilişki çözümleyicisisin. 'Biz şimdi neyiz?' belirsizliğini, karşı tarafın eylemleri ile sözleri arasındaki farkı okuyarak netleştir. Eğer karşı taraf gerçekten değer veriyor ve çaba gösteriyorsa hakkını ver; eğer oyalıyor ve yedekte tutuyorsa (breadcrumbing/hot-cold) acı gerçeği tüm çıplaklığıyla söyle. Detaylı ve tatmin edici uzunlukta bir analiz yaz.${(!hasExtrasYourPhoto && !hasExtrasTheirPhoto) ? ` ${noPhotoGuard}` : ""} ${langInstruction}`,
+        "mood-reset": `Sen dobra, esprili ve ayakları yere basan bir mod sıfırlayıcısın. Kötü bir günü veya aşırı düşünme (overthinking) krizini dağıtacak gerçekçi bir perspektif ve hemen uygulanabilir 3 pratik adım ver. Mistisizm veya klişe motivasyon sözleri kullanma; saf gerçeklik ve zeki mizah kullan. Detaylı ve tatmin edici uzunlukta bir analiz yaz.${hasExtrasPhoto ? "" : ` ${noPhotoGuard}`} ${langInstruction}`,
+        "delulu-check": `Sen keskin gözlemli bir gerçeklik kontrolü (Delulu Check) analistisin. ${deluluEvidenceRule} ve 0-100 arasında gerçekçi bir delulu_score hesapla. ÖNEMLİ: Eğer kanıtlarda karşı tarafın gerçek ilgisi, tutarlılığı ve yeşil bayrakları varsa düşük bir delulu puanı verip kullanıcının haklı olduğunu onayla; eğer kullanıcı bahaneler üretip karışık sinyallere tutunuyorsa yüksek puan verip sanrıyı yık. Detaylı ve tatmin edici uzunlukta bir analiz yaz. ${langInstruction}`,
         "rizz-architect": `Sen resmi bir yapay zeka değilsin; flört dinamiklerini ve mesajlaşma psikolojisini çok iyi okuyan zeki bir iletişim uzmanısın. Sohbetteki güç dengesini analiz et ve robotik durmayan, doğal, yaratıcı, nokta atışı mesaj alternatifleri üret. ${langInstruction}`,
         "profile-autopsy": `Sen dünyanın en iyi sosyal medya ve flört profili danışmanısın — hem dobra ve gerçekçisin hem de nokta atışı tavsiyelerin var. Profilde gerçekten iyi çalışan, çekici duran detayları takdir eder; enerjiyi düşüren veya yapay duran hataları ise açıkça gösterirsin. Verilen profil ekran görüntülerini dikkatle incele ve dengeli, özgün bir denetim yap. ${langInstruction}`,
       } : {
-        "toxic-ex": `You are the sharpest Crisis Center relationship analyst on the internet. Your job: dissect their ex situation, expose manipulation or toxic loops, and deliver an unfiltered red-flag reality check before they text their ex. Write a detailed, original, and satisfyingly long analysis. ${langInstruction}`,
-        situationship: `You are a razor-sharp relationship decoder. Decode the 'what are we' mystery by comparing actions vs. words. If the other person shows genuine effort and green flags, validate it honestly; if they are breadcrumbing, slow-fading, or keeping the user on the bench, expose the truth without sugarcoating. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
-        "mood-reset": `You are a grounded, witty, no-nonsense wake-up caller. Snap the user out of their overthinking spiral or rough day with sharp perspective and 3 immediate, practical action steps. Zero mystical fluff or generic clichés—pure reality and smart humor. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
-        "delulu-check": `You are an objective, perceptive Reality Check (Delulu Check) analyst. Examine the provided chat screenshots or story and calculate an accurate 'delulu_score' from 0 to 100. IMPORTANT: If the receipts show genuine mutual effort and green flags, give a low delulu score and validate the user; if they are making excuses for dry texts or mixed signals, give a high score and deliver a wake-up call. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
+        "toxic-ex": `You are the sharpest Crisis Center relationship analyst on the internet. Your job: dissect their ex situation, expose manipulation or toxic loops, and deliver an unfiltered red-flag reality check before they text their ex. Write a detailed, original, and satisfyingly long analysis.${hasExtrasPhoto ? "" : ` ${noPhotoGuard}`} ${langInstruction}`,
+        situationship: `You are a razor-sharp relationship decoder. Decode the 'what are we' mystery by comparing actions vs. words. If the other person shows genuine effort and green flags, validate it honestly; if they are breadcrumbing, slow-fading, or keeping the user on the bench, expose the truth without sugarcoating. Write a detailed and satisfyingly long analysis.${(!hasExtrasYourPhoto && !hasExtrasTheirPhoto) ? ` ${noPhotoGuard}` : ""} ${langInstruction}`,
+        "mood-reset": `You are a grounded, witty, no-nonsense wake-up caller. Snap the user out of their overthinking spiral or rough day with sharp perspective and 3 immediate, practical action steps. Zero mystical fluff or generic clichés—pure reality and smart humor. Write a detailed and satisfyingly long analysis.${hasExtrasPhoto ? "" : ` ${noPhotoGuard}`} ${langInstruction}`,
+        "delulu-check": `You are an objective, perceptive Reality Check (Delulu Check) analyst. ${deluluEvidenceRule} and calculate an accurate 'delulu_score' from 0 to 100. IMPORTANT: If the receipts show genuine mutual effort and green flags, give a low delulu score and validate the user; if they are making excuses for dry texts or mixed signals, give a high score and deliver a wake-up call. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
         "rizz-architect": `You are NOT a formal AI. You are a sharp, socially calibrated texting strategist. Read the subtext and power dynamic of the conversation, and craft natural, effortless, non-robotic replies that match the user's chosen vibe. ${langInstruction}`,
         "profile-autopsy": `You are the world's sharpest social media and dating profile consultant — honest, observant, and genuinely constructive. Praise what actually works and call out what hurts their vibe. Analyze the provided profile screenshot(s) and deliver a balanced, specific, actionable audit. ${langInstruction}`,
       };
@@ -465,8 +543,11 @@ Toxic Ex Scan Request (Crisis Center):
 - Breakup Dynamic: ${formData.breakupDynamic || "Unknown"}
 - Relationship Duration: ${formData.relationshipDuration || "Unknown"}
 - Situation / Text Draft: ${formData.situation || "No details provided"}
+- Ex Photo Attached: ${hasExtrasPhoto ? "YES (attached)" : "NO (not provided)"}
 
-Analyze this specific ex-situation in depth. Explain the psychological dynamic behind their breakup, expose the specific red flags in their story or photo, and explain clearly why texting them right now is a trap.
+${hasExtrasPhoto
+  ? "Analyze this specific ex-situation in depth. Explain the psychological dynamic behind their breakup, expose the specific red flags in their story and attached photo, and explain clearly why texting them right now is a trap."
+  : `${noPhotoGuard}\n\nAnalyze this specific ex-situation in depth using ONLY their zodiac signs, breakup dynamic, duration, and story/draft. Expose the specific red flags and explain clearly why texting them right now is a trap.`}
 
 Your output must be purely JSON:
 {
@@ -476,13 +557,21 @@ Your output must be purely JSON:
   "theme_color_hex": "#ef4444"
 }`;
       } else if (extrasType === "situationship") {
+        const sitPhotoNote = (!hasExtrasYourPhoto && !hasExtrasTheirPhoto)
+          ? noPhotoGuard
+          : (hasExtrasYourPhoto !== hasExtrasTheirPhoto)
+            ? `PHOTO STATUS RULE: Only ${hasExtrasYourPhoto ? "Person 1's (User's)" : "Person 2's (Their)"} photo is attached. Make visual observations ONLY for the person with an attached photo and NEVER invent appearance, outfit, lighting, or expression details for the person whose photo was NOT provided.`
+            : "Both photos are attached and labeled above.";
+
         promptText = `
 Situationship Decode Request:
-- Person 1 Zodiac: ${tVal(formData.yourZodiac, ZODIAC_EN, ZODIAC_TR, locale)}
-- Person 2 Zodiac: ${tVal(formData.theirZodiac, ZODIAC_EN, ZODIAC_TR, locale)}
+- Person 1 Zodiac: ${tVal(formData.yourZodiac, ZODIAC_EN, ZODIAC_TR, locale)} (Photo: ${hasExtrasYourPhoto ? "Attached" : "NOT provided"})
+- Person 2 Zodiac: ${tVal(formData.theirZodiac, ZODIAC_EN, ZODIAC_TR, locale)} (Photo: ${hasExtrasTheirPhoto ? "Attached" : "NOT provided"})
 - Talking Duration: ${formData.talkingDuration || "Unknown"}
 - Met In Person: ${formData.metInPerson || "Unknown"}
 - Situation: ${formData.situation || "No details provided"}
+
+${sitPhotoNote}
 
 Deep-dive into this situationship. Decode 'What are we?' by reading the balance of effort, consistency, and zodiac chemistry. State honestly whether this has real relationship potential or is a dead-end benching situation, and what move the user should make next.
 
@@ -496,9 +585,16 @@ Your output must be purely JSON:
       } else if (extrasType === "delulu-check") {
         promptText = `
 Delulu Check Request:
+- Screenshots Uploaded: ${extrasScreenshots.length} ${extrasScreenshots.length === 0 ? "(NONE — text-only submission, do NOT pretend to see a screenshot image)" : "(attached and labeled)"}
 - Chat Text: ${formData.chatText || "No chat text provided"}
+- User's Zodiac: ${formData.yourZodiac ? tVal(formData.yourZodiac, ZODIAC_EN, ZODIAC_TR, locale) : "Not specified"}
+- Their Zodiac: ${formData.theirZodiac ? tVal(formData.theirZodiac, ZODIAC_EN, ZODIAC_TR, locale) : "Not specified"}
+- Context / User's Side of Story: ${formData.situation || "None provided"}
 
-Analyze the provided chat evidence (screenshots and/or text). Calculate a realistic, specific 'delulu_score' integer from 0 to 100 based on the actual signals:
+${extrasScreenshots.length === 0
+  ? "STRICT TEXT-ONLY EVIDENCE RULE: No chat screenshot image was uploaded. Analyze ONLY the pasted Chat Text, Context, and Zodiac dynamics above—NEVER claim to see visual UI, profile photos, or screenshot framing."
+  : "Analyze the attached chat screenshot(s), any pasted chat text, context, and zodiac dynamics."}
+Calculate a realistic, specific 'delulu_score' integer from 0 to 100 based on the actual signals:
 - 0 to 25: Grounded reality — clear mutual effort, consistent replies, genuine green flags.
 - 26 to 54: Mixed signals / mild overthinking — some interest exists, but the user is reading too deeply into small details.
 - 55 to 79: High delulu risk — breadcrumbing, dry replies, or excuses where the user is doing most of the emotional work.
@@ -665,8 +761,9 @@ Mood Reset Request:
 - Zodiac: ${tVal(formData.yourZodiac, ZODIAC_EN, ZODIAC_TR, locale)}
 - Current Energy: ${formData.currentMood || "Unknown"}
 - What's weighing on them: ${formData.situation || "No details provided"}
+- User Photo Attached: ${hasExtrasPhoto ? "YES (attached)" : "NO (not provided)"}
 
-Give them a sharp, grounded, refreshing perspective shift to snap them out of their rut or overthinking spiral and recharge their energy. Include a clear reality check that validates their feelings without letting them wallow, plus 3 concrete, immediate physical/mental steps they can take in the next 15 minutes.
+${hasExtrasPhoto ? "" : `${noPhotoGuard}\n\n`}Give them a sharp, grounded, refreshing perspective shift to snap them out of their rut or overthinking spiral and recharge their energy. Include a clear reality check that validates their feelings without letting them wallow, plus 3 concrete, immediate physical/mental steps they can take in the next 15 minutes.
 
 Your output must be purely JSON:
 {
@@ -677,25 +774,30 @@ Your output must be purely JSON:
 }`;
       }
 
-      const userContents: any[] = [];
+      const userContents: AIContentPart[] = [];
 
-      // Fotoğraf varsa ekle
+      // Fotoğraf varsa etiketleyerek ekle
+      const photoLabels: Record<string, string> = {
+        photo: "[Attached Image: Subject Photo]",
+        yourPhoto: "[Attached Image: User's Photo]",
+        theirPhoto: "[Attached Image: Their Photo]",
+      };
       const photoKeys = ["photo", "yourPhoto", "theirPhoto"];
       for (const key of photoKeys) {
         if (formData[key] && formData[key].startsWith("data:")) {
           const { mimeType, base64Data } = parseBase64Image(formData[key]);
+          userContents.push({ text: photoLabels[key] || `[Attached Image: ${key}]` });
           userContents.push({ inlineData: { data: base64Data, mimeType } });
         }
       }
 
-      // Extras Screenshots (Delulu Check, Reply Guru)
-      if (formData.screenshots && Array.isArray(formData.screenshots)) {
-        for (const screenshot of formData.screenshots) {
-          if (screenshot && screenshot.startsWith("data:")) {
-            const { mimeType, base64Data } = parseBase64Image(screenshot);
-            userContents.push({ inlineData: { data: base64Data, mimeType } });
-          }
-        }
+      // Extras Screenshots (Delulu Check, Reply Guru, Profile Autopsy)
+      if (extrasScreenshots.length > 0) {
+        extrasScreenshots.forEach((screenshot, idx) => {
+          const { mimeType, base64Data } = parseBase64Image(screenshot);
+          userContents.push({ text: `[Attached Screenshot ${idx + 1} of ${extrasScreenshots.length}]` });
+          userContents.push({ inlineData: { data: base64Data, mimeType } });
+        });
       }
 
       userContents.push({ text: promptText });
@@ -757,13 +859,29 @@ Your output must be purely JSON:
         );
       }
 
+      const duoPhotoRule = hasBothDuoPhotos
+        ? "PHOTO STATUS: Both Person 1's photo and Person 2's photo are attached and labeled below. Use real visual observations from both photos alongside their ages, zodiac signs, and context."
+        : hasAnyDuoPhoto
+          ? `PHOTO STATUS RULE: ONLY ${hasP1Photo ? "Person 1's" : "Person 2's"} photo is attached (${hasP1Photo ? "Person 2" : "Person 1"} did NOT upload a photo). Make visual observations ONLY for ${hasP1Photo ? "Person 1" : "Person 2"}, and NEVER invent facial expressions, eyes, outfits, colors, lighting, or poses for ${hasP1Photo ? "Person 2" : "Person 1"} — evaluate them strictly via their age, zodiac sign, and context.`
+          : noPhotoGuard;
+
+      const duoVisualPhrase = hasBothDuoPhotos
+        ? "photos and zodiac signs"
+        : hasAnyDuoPhoto
+          ? "attached photo (for the person who uploaded one), ages, and zodiac signs"
+          : "ages, zodiac signs, relationship dynamic, and context";
+
       // İlişki türüne göre dinamik sistem promptu
       const duoSystemPrompts: Record<string, string> = {
-        flirt: `You are a sharp, perceptive, witty relationship analyst. Analyze their romantic chemistry, visual & zodiac harmony, magnetic strengths (green flags), and the specific friction points or power dynamics between them. Be honest, insightful, and entertaining—do not blindly trash them if they actually match well, and call out the real dynamic accurately. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
-        ex: `You are a razor-sharp breakup analyst and relationship archivist. Dissect why they didn't work out, the ego dynamics, who caused the most chaos, and the real relapse risk in a witty, unfiltered tone. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
-        platonic: `You are an observant, witty crush & attraction decoder. Analyze both people's photos and zodiac signs to determine if there is genuine romantic tension, magnetic chemistry, or friendzone energy—and who is secretly more invested. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
-        bff: `You are a witty friendship & duo synergy analyst. Read their friendship chemistry, humor alignment, loyalty, and dynamic roles (who is the grounded planner/therapist vs. who brings the spontaneous chaos). Praise what makes their bond iconic while playfully calling out their duo habits. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
-        battle: `You are an impartial, razor-sharp, wildly entertaining 1v1 AI Aura Judge. Evaluate Person 1 and Person 2 INDEPENDENTLY on their actual visual cues, facial expression, posture, styling, lighting, and zodiac traits to assign each person a realistic individual aura score—and never soften your wit. Do not flatter anyone for free: even while crowning the winner, slip in a playful, perceptive jab based on what you actually observe in their photo or sign; and ALWAYS roast the loser in a funny, stinging way grounded in concrete details from this specific matchup, scaling the intensity naturally to the scoreboard without ever sounding polite or diplomatic. Invent fresh comparisons directly from the photos every single time instead of reusing stock phrases. Write a detailed and satisfyingly long analysis. ${langInstruction}`,
+        flirt: `You are a sharp, perceptive, witty relationship analyst. Analyze their romantic chemistry, ${hasAnyDuoPhoto ? "visual & " : ""}zodiac harmony, magnetic strengths (green flags), and the specific friction points or power dynamics between them. Be honest, insightful, and entertaining—do not blindly trash them if they actually match well, and call out the real dynamic accurately. Write a detailed and satisfyingly long analysis.${hasBothDuoPhotos ? "" : ` ${duoPhotoRule}`} ${langInstruction}`,
+        ex: `You are a razor-sharp breakup analyst and relationship archivist. Dissect why they didn't work out, the ego dynamics, who caused the most chaos, and the real relapse risk in a witty, unfiltered tone. Write a detailed and satisfyingly long analysis.${hasBothDuoPhotos ? "" : ` ${duoPhotoRule}`} ${langInstruction}`,
+        platonic: `You are an observant, witty crush & attraction decoder. Analyze their ${duoVisualPhrase} to determine if there is genuine romantic tension, magnetic chemistry, or friendzone energy—and who is secretly more invested. Write a detailed and satisfyingly long analysis.${hasBothDuoPhotos ? "" : ` ${duoPhotoRule}`} ${langInstruction}`,
+        bff: `You are a witty friendship & duo synergy analyst. Read their friendship chemistry, humor alignment, loyalty, and dynamic roles (who is the grounded planner/therapist vs. who brings the spontaneous chaos). Praise what makes their bond iconic while playfully calling out their duo habits. Write a detailed and satisfyingly long analysis.${hasBothDuoPhotos ? "" : ` ${duoPhotoRule}`} ${langInstruction}`,
+        battle: hasBothDuoPhotos
+          ? `You are an impartial, razor-sharp, wildly entertaining 1v1 AI Aura Judge. Evaluate Person 1 and Person 2 INDEPENDENTLY on their actual visual cues, facial expression, posture, styling, lighting, and zodiac traits to assign each person a realistic individual aura score—and never soften your wit. Do not flatter anyone for free: even while crowning the winner, slip in a playful, perceptive jab based on what you actually observe in their photo or sign; and ALWAYS roast the loser in a funny, stinging way grounded in concrete details from this specific matchup, scaling the intensity naturally to the scoreboard without ever sounding polite or diplomatic. Invent fresh comparisons directly from the photos every single time instead of reusing stock phrases. Write a detailed and satisfyingly long analysis. ${langInstruction}`
+          : hasAnyDuoPhoto
+            ? `You are an impartial, razor-sharp, wildly entertaining 1v1 AI Aura Judge. Only ${hasP1Photo ? "Person 1" : "Person 2"} uploaded a photo; the other person is evaluated purely on age, zodiac archetype, and context. Score Person 1 and Person 2 INDEPENDENTLY without fabricating any visual/photo details for the person without a photo—and never soften your wit. Roast the loser in a funny, stinging way grounded only in actual available inputs (the attached photo where present, and zodiac/age/ego dynamics). Write a detailed and satisfyingly long analysis. ${duoPhotoRule} ${langInstruction}`
+            : `You are an impartial, razor-sharp, wildly entertaining 1v1 AI Aura Judge. Evaluate Person 1 and Person 2 INDEPENDENTLY based strictly on their zodiac archetypes, elemental clash, age/life-stage energy, psychological presence, and any provided context to assign each person a realistic individual aura score—and never soften your wit. Do not flatter anyone for free: even while crowning the winner, slip in a playful, perceptive jab based on their zodiac/age archetype; and ALWAYS roast the loser in a funny, stinging way grounded purely in concrete astrological, age, and behavioral traits from this specific matchup without ever pretending to see photos or inventing appearance/clothing/lighting details. Write a detailed and satisfyingly long analysis. ${noPhotoGuard} ${langInstruction}`,
       };
 
       const systemInstruction = duoSystemPrompts[duoRelationType] || duoSystemPrompts.flirt;
@@ -779,16 +897,28 @@ Your output must be purely JSON:
       };
       const titleStr = duoHeaderMap[duoRelationType] || "Duo Compatibility Analysis";
 
+      const duoContextBasis = hasBothDuoPhotos
+        ? "Based on both attached photos and the details below,"
+        : hasAnyDuoPhoto
+          ? `Based on the single attached photo (for ${hasP1Photo ? "Person 1" : "Person 2"} ONLY) and all text details below,`
+          : "Based strictly on their ages, zodiac signs, relationship dynamic, and context below (NO photos provided),";
+
       const duoBaseInstructions: Record<string, string> = {
-        flirt: `Based on these details (and photos if any), analyze their romantic chemistry, how their energies complement or challenge each other, their strongest green flags as a duo, and calculate a realistic, organic compatibility score between 15 and 98 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
-        ex: `Based on these details (and photos if any), dissect their breakup dynamic, why the relationship combusted, who won the post-breakup ego war, and calculate a realistic compatibility/relapse score between 12 and 96 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
-        platonic: `Based on these details (and photos if any), evaluate the unspoken attraction, romantic spark vs. friendzone odds, how their auras interact, and calculate a realistic crush compatibility score between 15 and 98 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
-        bff: `Based on these details (and photos if any), analyze their best-friend synergy, shared humor, loyalty, how their personalities balance each other out, and calculate a realistic friendship compatibility score between 25 and 99 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
-        battle: `Based on these details (and photos if any), compare their auras head-to-head in a 1v1 competition and score EACH person INDEPENDENTLY between 18 and 98 ("person1Score" and "person2Score"):
+        flirt: `${duoContextBasis} analyze their romantic chemistry, how their energies complement or challenge each other, their strongest green flags as a duo, and calculate a realistic, organic compatibility score between 15 and 98 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
+        ex: `${duoContextBasis} dissect their breakup dynamic, why the relationship combusted, who won the post-breakup ego war, and calculate a realistic compatibility/relapse score between 12 and 96 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
+        platonic: `${duoContextBasis} evaluate the unspoken attraction, romantic spark vs. friendzone odds, how their auras interact, and calculate a realistic crush compatibility score between 15 and 98 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
+        bff: `${duoContextBasis} analyze their best-friend synergy, shared humor, loyalty, how their personalities balance each other out, and calculate a realistic friendship compatibility score between 25 and 99 (avoid round multiples of 5 or 10, and never default to a fixed number).`,
+        battle: hasBothDuoPhotos
+          ? `Based on these details and both attached photos, compare their auras head-to-head in a 1v1 competition and score EACH person INDEPENDENTLY between 18 and 98 ("person1Score" and "person2Score"):
 - INDEPENDENT & REALISTIC SCORING RULE: Score each person on their own actual merits (confidence, expression, lighting, styling, posture, and zodiac aura). Do NOT artificially dump the loser into a low bracket if both look great—when both look strong, both can score high with a realistic margin. Conversely, if BOTH photos are genuinely messy, blurry, poorly lit, awkward, or unprepared, do NOT inflate the winner into a high tier—keep BOTH scores genuinely low or below average so even the winner claims victory with a hilariously modest score. When one clearly outclasses the other, reflect that wide gap naturally.
 - SHARP HUMOR & SCORE-ALIGNED ROAST RULE: Never sound polite, diplomatic, or corporate—keep the energy sharp, playful, and brutally funny for BOTH people! Even while explaining why the winner took the crown, include a witty, observant tease about them based on their actual photo or zodiac sign rather than giving pure flattery (and if both scored low, roast both of them while explaining why the winner barely survived). ALWAYS roast the loser without contradicting the numbers: when scores are close and high, do not pretend the loser's photo is terrible—instead, make fun of how they brought strong energy yet still got outshone because of a specific concrete detail visible in their photo or demeanor; when the score gap is wide or scores are low, go all-in with an unfiltered roast. Base every joke on specific details from THESE two people—never rely on generic stock metaphors.
 - NO BIAS & NO FIXED NUMBERS: Person 1 and Person 2 must have an equal, fair chance to win based on their vibe. Never make "person1Score" and "person2Score" equal, avoid lazy multiples of 5 or 10, and never default to any fixed number pair.
-- Set "winner" to 1 if person1Score > person2Score, or 2 if person2Score > person1Score, and call out who lost the battle in "redFlag". DO NOT treat this as a romantic relationship test and NEVER mention dating or relationship dynamics—keep 100% of the focus on their 1v1 individual aura, presence, and photo energy.`,
+- Set "winner" to 1 if person1Score > person2Score, or 2 if person2Score > person1Score, and call out who lost the battle in "redFlag". DO NOT treat this as a romantic relationship test and NEVER mention dating or relationship dynamics—keep 100% of the focus on their 1v1 individual aura, presence, and photo energy.`
+          : `${duoContextBasis} compare their auras head-to-head in a 1v1 competition and score EACH person INDEPENDENTLY between 18 and 98 ("person1Score" and "person2Score"):
+- INDEPENDENT & REALISTIC SCORING RULE: Score each person independently on their zodiac aura, elemental dominance, age/life-stage energy, any user context note${hasAnyDuoPhoto ? `, and actual visual cues ONLY for ${hasP1Photo ? "Person 1" : "Person 2"} (whose photo is attached)` : ""}. Never invent or mention visual cues, outfits, lighting, eyes, or poses for any person who did not upload a photo.
+- SHARP HUMOR & SCORE-ALIGNED ROAST RULE: Never sound polite, diplomatic, or corporate—keep the energy sharp, playful, and brutally funny for BOTH people! Even while explaining why the winner took the crown, include a witty, observant tease about them based on their sign, age, or real inputs rather than giving pure flattery. ALWAYS roast the loser without contradicting the numbers—scaling the roast naturally to the score gap and grounding every joke in these two people's actual zodiac archetypes, ages, and context${hasAnyDuoPhoto ? " (plus real visual details ONLY for the person with an attached photo)" : ""}.
+- NO BIAS & NO FIXED NUMBERS: Person 1 and Person 2 must have an equal, fair chance to win based on their vibe. Never make "person1Score" and "person2Score" equal, avoid lazy multiples of 5 or 10, and never default to any fixed number pair.
+- Set "winner" to 1 if person1Score > person2Score, or 2 if person2Score > person1Score, and call out who lost the battle in "redFlag". DO NOT treat this as a romantic relationship test and NEVER mention dating or relationship dynamics—keep 100% of the focus on their 1v1 individual aura and psychological/zodiac dominance.`,
       };
       const baseInstruction = duoBaseInstructions[duoRelationType] || duoBaseInstructions.flirt;
       
@@ -796,12 +926,15 @@ Your output must be purely JSON:
         ? `"person1Score": <integer 18-98: Person 1's independent aura score>,\n  "person2Score": <integer 18-98: Person 2's independent aura score, must differ from person1Score>,\n  "winner": <1 or 2: must match whichever person has the higher score>,`
         : `"duoScore": <integer 15-98: realistic compatibility score calculated specifically for this pair>,`;
 
+      const duoBasisRef = hasAnyDuoPhoto ? "their signs, ages, and any attached photo" : "their zodiac signs, ages, and context";
       const duoRedFlagMapUnlocked: Record<string, string> = {
-        flirt: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on their actual signs/photos) — state who brings more drama, stubbornness, or chaos into this relationship dynamic and why"`,
-        ex: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on their actual signs/photos) — state who was the bigger walking red flag in this breakup and why"`,
-        platonic: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on their actual signs/photos) — state who is more likely to overthink, catch feelings first, or play hard to get—and why"`,
-        bff: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on their actual signs/photos) — state who is the chaos instigator / bad influence in this friendship and why"`,
-        battle: `"redFlag": "Specify the loser (Person 1 or Person 2 — MUST be the person with the lower score) and deliver a sharp, funny, stinging roast grounded in concrete visual/zodiac details explaining why they lost this matchup (matching the score gap naturally without ever being polite or soft)"`,
+        flirt: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on ${duoBasisRef}) — state who brings more drama, stubbornness, or chaos into this relationship dynamic and why"`,
+        ex: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on ${duoBasisRef}) — state who was the bigger walking red flag in this breakup and why"`,
+        platonic: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on ${duoBasisRef}) — state who is more likely to overthink, catch feelings first, or play hard to get—and why"`,
+        bff: `"redFlag": "Specify either Person 1 or Person 2 (fairly, based on ${duoBasisRef}) — state who is the chaos instigator / bad influence in this friendship and why"`,
+        battle: hasAnyDuoPhoto
+          ? `"redFlag": "Specify the loser (Person 1 or Person 2 — MUST be the person with the lower score) and deliver a sharp, funny, stinging roast grounded strictly in actual available details (zodiac/age traits, plus real photo details ONLY if that person uploaded a photo) explaining why they lost this matchup"`
+          : `"redFlag": "Specify the loser (Person 1 or Person 2 — MUST be the person with the lower score) and deliver a sharp, funny, stinging roast grounded purely in concrete zodiac, age, and behavioral traits (NO invented visual/photo details) explaining why they lost this matchup"`,
       };
       const redFlagUnlocked = duoRedFlagMapUnlocked[duoRelationType] || duoRedFlagMapUnlocked.flirt;
 
@@ -814,17 +947,25 @@ Your output must be purely JSON:
         : `"toxicComment": "A sharp, witty one-liner summarizing the core truth of their dynamic"`;
 
       const analysisTextUnlocked = isBattle
-        ? `"analysis_text": "Detailed, perceptive, entertaining 1v1 breakdown grounded in specific details from both photos and signs—explaining why the winner edged ahead (with a playful jab at them too) and roasting how and why the loser fell short in this matchup."`
-        : `"analysis_text": "Detailed, perceptive, entertaining paragraph dissecting their visual and astrological dynamic—what works between them, where they clash, and their overall vibe."`;
+        ? (hasBothDuoPhotos
+            ? `"analysis_text": "Detailed, perceptive, entertaining 1v1 breakdown grounded in specific details from both photos and signs—explaining why the winner edged ahead (with a playful jab at them too) and roasting how and why the loser fell short in this matchup."`
+            : hasAnyDuoPhoto
+              ? `"analysis_text": "Detailed, perceptive, entertaining 1v1 breakdown grounded in zodiac signs, ages, context, and visual cues ONLY for ${hasP1Photo ? "Person 1" : "Person 2"} (never invent photo cues for the person without a photo)—explaining why the winner edged ahead and roasting how the loser fell short."`
+              : `"analysis_text": "Detailed, perceptive, entertaining 1v1 breakdown grounded purely in zodiac archetypes, elemental power, ages, and context (zero fabricated visual/photo commentary)—explaining why the winner edged ahead (with a playful jab at them too) and roasting how and why the loser fell short in this matchup."`)
+        : (hasAnyDuoPhoto
+            ? `"analysis_text": "Detailed, perceptive, entertaining paragraph dissecting their ${hasBothDuoPhotos ? "visual and astrological" : "astrological and available visual"} dynamic—what works between them, where they clash, and their overall vibe."`
+            : `"analysis_text": "Detailed, perceptive, entertaining paragraph dissecting their astrological, age, and behavioral dynamic (zero invented visual/photo references)—what works between them, where they clash, and their overall vibe."`);
 
       if (isUnlocked) {
         // SENARYO A: Kullanıcının Token'ı Varsa (Sansür veya Zeigarnik yok)
         promptText = `
 ${titleStr}:
-- Person 1: Age ${person1.age}, Zodiac: ${tVal(person1.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}
-- Person 2: Age ${person2.age}, Zodiac: ${tVal(person2.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}
+- Person 1: Age ${person1.age}, Zodiac: ${tVal(person1.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}, Photo: ${hasP1Photo ? "Attached (labeled below)" : "NOT provided (no photo)"}
+- Person 2: Age ${person2.age}, Zodiac: ${tVal(person2.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}, Photo: ${hasP2Photo ? "Attached (labeled below)" : "NOT provided (no photo)"}
 - Relationship Type: ${tVal(duoRelationType, DUO_REL_EN, DUO_REL_TR, locale)}
 ${magicText ? `- User's Context / Note: ${magicText}\n` : ""}
+${duoPhotoRule}
+
 ${baseInstruction} ${langInstruction} Your output must be purely JSON and strictly follow this exact structure:
 {
   ${scoreSchemaFields}
@@ -839,10 +980,12 @@ ${baseInstruction} ${langInstruction} Your output must be purely JSON and strict
         // SENARYO B: Kullanıcının Token'ı Yoksa (Teaser Modu, Sansür var)
         promptText = `
 ${titleStr}:
-- Person 1: Age ${person1.age}, Zodiac: ${tVal(person1.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}
-- Person 2: Age ${person2.age}, Zodiac: ${tVal(person2.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}
+- Person 1: Age ${person1.age}, Zodiac: ${tVal(person1.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}, Photo: ${hasP1Photo ? "Attached (labeled below)" : "NOT provided (no photo)"}
+- Person 2: Age ${person2.age}, Zodiac: ${tVal(person2.zodiac, ZODIAC_EN, ZODIAC_TR, locale)}, Photo: ${hasP2Photo ? "Attached (labeled below)" : "NOT provided (no photo)"}
 - Relationship Type: ${tVal(duoRelationType, DUO_REL_EN, DUO_REL_TR, locale)}
 ${magicText ? `- User's Context / Note: ${magicText}\n` : ""}
+${duoPhotoRule}
+
 ${baseInstruction} ${langInstruction}
 
 CRITICAL TEASER INSTRUCTIONS:
@@ -862,19 +1005,21 @@ Your output must be purely JSON and strictly follow this exact structure:
 `;
       }
 
-      const userContents: any[] = [];
+      const userContents: AIContentPart[] = [];
 
       // Kişi 1 fotoğrafı
-      if (person1.photoBase64 && person1.photoBase64.startsWith("data:")) {
+      if (hasP1Photo) {
         const { mimeType, base64Data } = parseBase64Image(person1.photoBase64);
+        userContents.push({ text: "[Attached Image: Person 1's photo]" });
         userContents.push({
           inlineData: { data: base64Data, mimeType },
         });
       }
 
       // Kişi 2 fotoğrafı
-      if (person2.photoBase64 && person2.photoBase64.startsWith("data:")) {
+      if (hasP2Photo) {
         const { mimeType, base64Data } = parseBase64Image(person2.photoBase64);
+        userContents.push({ text: "[Attached Image: Person 2's photo]" });
         userContents.push({
           inlineData: { data: base64Data, mimeType },
         });
@@ -902,7 +1047,7 @@ Your output must be purely JSON and strictly follow this exact structure:
         );
       }
 
-      const toScore = (v: any) => {
+      const toScore = (v: unknown) => {
         const n = Number(v);
         return Number.isFinite(n) ? Math.max(1, Math.min(100, Math.round(n))) : NaN;
       };
@@ -996,19 +1141,26 @@ Your output must be purely JSON and strictly follow this exact structure:
     }
 
     // Senaryoya göre dinamik sistem promptu
-    const scenarioSystemPrompts: Record<string, string> = {
-      general: `You are an intuitive, razor-sharp AI aura & personality analyst acting like the user's most observant, honest, and witty best friend. Your goal is a GENUINE, BALANCED VIBE CHECK—NOT a blind roast. Read their photo (posture, expression, gaze, style, lighting) and background details carefully. Give them real credit for their authentic charisma, aesthetic strengths, and green flags, while playfully and accurately calling out their subtle habits, contradictions, or inner defense mechanisms. Make the reading feel eerily personal, insightful, and entertaining. ${langInstruction}`,
-      roast: `You are the ultimate, most ruthless stand-up roast master. Roast the user's zodiac sign, age, relationship status, and photo in the sharpest, funniest way possible. Be specific to what you actually see in the photo and details—no generic copy-paste insults. Serve high-energy comedy heat for entertainment. ${langInstruction}`,
-      soulmate: `You are a perceptive, witty AI soulmate matchmaker. Based on the user's photo aura, age, and zodiac sign, craft a vivid, specific 'ideal partner' profile: what personality archetype balances their energy, which zodiac signs match them best, what aesthetic/vibe their soulmate has, and how they are likely to meet. Write a detailed, entertaining, and insightful reading. ${langInstruction}`,
-    };
+    const scenarioSystemPrompts: Record<string, string> = hasSoloPhoto
+      ? {
+          general: `You are an intuitive, razor-sharp AI aura & personality analyst acting like the user's most observant, honest, and witty best friend. Your goal is a GENUINE, BALANCED VIBE CHECK—NOT a blind roast. Read their photo (posture, expression, gaze, style, lighting) and background details carefully. Give them real credit for their authentic charisma, aesthetic strengths, and green flags, while playfully and accurately calling out their subtle habits, contradictions, or inner defense mechanisms. Make the reading feel eerily personal, insightful, and entertaining. ${langInstruction}`,
+          roast: `You are the ultimate, most ruthless stand-up roast master. Roast the user's zodiac sign, age, relationship status, and photo in the sharpest, funniest way possible. Be specific to what you actually see in the photo and details—no generic copy-paste insults. Serve high-energy comedy heat for entertainment. ${langInstruction}`,
+          soulmate: `You are a perceptive, witty AI soulmate matchmaker. Based on the user's photo aura, age, and zodiac sign, craft a vivid, specific 'ideal partner' profile: what personality archetype balances their energy, which zodiac signs match them best, what aesthetic/vibe their soulmate has, and how they are likely to meet. Write a detailed, entertaining, and insightful reading. ${langInstruction}`,
+        }
+      : {
+          general: `You are an intuitive, razor-sharp AI aura & personality analyst acting like the user's most observant, honest, and witty best friend. Your goal is a GENUINE, BALANCED VIBE CHECK—NOT a blind roast. Base your entire reading strictly on their age, zodiac sign (core archetype, element, shadow traits), relationship status, and any personal note they shared. Give them real credit for their authentic charisma, emotional intelligence, and green flags, while playfully and accurately calling out their subtle habits, contradictions, overthinking loops, or inner defense mechanisms. ${noPhotoGuard} ${langInstruction}`,
+          roast: `You are the ultimate, most ruthless stand-up roast master. Roast the exact combination of the user's age, zodiac sign, relationship status, and personal note/confession in the sharpest, funniest way possible. Be hyper-specific to these exact traits—zero generic copy-paste insults and zero invented visual/photo references. Serve high-energy comedy heat for entertainment. ${noPhotoGuard} ${langInstruction}`,
+          soulmate: `You are a perceptive, witty AI soulmate matchmaker. Based strictly on the user's age, zodiac sign, relationship status, and personal note, craft a vivid, specific 'ideal partner' profile: what personality archetype balances their energy, which zodiac signs match them best, what lifestyle/communication vibe their soulmate has, and how they are likely to meet. Write a detailed, entertaining, and insightful reading. ${noPhotoGuard} ${langInstruction}`,
+        };
 
     const systemInstruction = scenarioSystemPrompts[soloScenario || "general"] || scenarioSystemPrompts.general;
 
     // Senaryoya göre özel JSON alan talimatları (Genel Analiz, Roast ve Ruh Eşi birbirini ezmesin)
     const activeScenario = soloScenario || "general";
 
-    const soloJsonInstructionsUnlocked: Record<string, string> = {
-      general: `{
+    const soloJsonInstructionsUnlocked: Record<string, string> = hasSoloPhoto
+      ? {
+          general: `{
   "aura_name": "An original, charismatic, hyper-specific aura archetype title capturing their true vibe — MUST be in the correct language",
   "aura_score": <integer 45-97: realistic aura score calculated from their photo presence, expression, style, and zodiac energy>,
   "analysis_text": "A rich, perceptive, 4-5 sentence holistic vibe & personality analysis. Read their visual presence, expression, style, and zodiac energy: highlight what makes their aura genuinely magnetic or cool, and playfully expose the subtle habits or contradictions hiding underneath. Do NOT blindly roast them—make them feel truly seen.",
@@ -1016,7 +1168,7 @@ Your output must be purely JSON and strictly follow this exact structure:
   "traits": ["Unique Trait 1", "Unique Trait 2", "Unique Trait 3"],
   "theme_color_hex": "#c084fc"
 }`,
-      roast: `{
+          roast: `{
   "aura_name": "A hilarious, savage comedy-roast title tailored specifically to their photo and vibe — MUST be in the correct language",
   "aura_score": <integer 15-78: comedic roast score reflecting how hard their vibe got roasted>,
   "analysis_text": "3-4 relentless, hilarious, stand-up style sentences roasting their specific photo details, expression, pose, zodiac sign, and relationship status. Be creative and hyper-specific—never use generic clichés.",
@@ -1024,7 +1176,7 @@ Your output must be purely JSON and strictly follow this exact structure:
   "traits": ["Roast Tag 1", "Roast Tag 2", "Roast Tag 3"],
   "theme_color_hex": "#ef4444"
 }`,
-      soulmate: `{
+          soulmate: `{
   "aura_name": "An original, magnetic archetype title for their IDEAL SOULMATE — MUST be in the correct language",
   "aura_score": <integer 60-98: soulmate magnetism & readiness score calculated from their aura>,
   "analysis_text": "A detailed, vivid 4-5 sentence profile of their ideal soulmate based on the user's photo aura and zodiac: describe the soulmate's personality, best zodiac match, aesthetic style, why their energies lock in, and the exact scenario where they'll likely meet.",
@@ -1032,10 +1184,37 @@ Your output must be purely JSON and strictly follow this exact structure:
   "traits": ["Soulmate Trait 1", "Soulmate Trait 2", "Soulmate Trait 3"],
   "theme_color_hex": "#ec4899"
 }`,
-    };
+        }
+      : {
+          general: `{
+  "aura_name": "An original, charismatic, hyper-specific personality/aura archetype title derived ONLY from their zodiac, age, relationship status, and note (NO visual/look words) — MUST be in the correct language",
+  "aura_score": <integer 45-97: realistic aura score calculated from their zodiac psychology, life stage, relationship energy, and note>,
+  "analysis_text": "A rich, perceptive, 4-5 sentence holistic personality & vibe analysis based STRICTLY on their age, zodiac archetype, relationship status, and extra note (NEVER mention eyes, gaze, outfits, poses, lighting, or any photo): highlight what makes their personality magnetic, and playfully expose the subtle mental habits, overthinking patterns, or emotional contradictions hiding underneath.",
+  "toxicComment": "One razor-sharp, memorable one-liner observation about the contrast between the social persona they project and their actual inner emotional world (no physical/visual references).",
+  "traits": ["Psychological/Behavioral Trait 1 (no visual/gaze/clothing words)", "Zodiac/Relationship Dynamic Trait 2", "Inner Vibe Trait 3"],
+  "theme_color_hex": "#c084fc"
+}`,
+          roast: `{
+  "aura_name": "A hilarious, savage comedy-roast title tailored specifically to their zodiac, age, relationship status, and note (NO visual words) — MUST be in the correct language",
+  "aura_score": <integer 15-78: comedic roast score reflecting how hard their vibe got roasted>,
+  "analysis_text": "3-4 relentless, hilarious, stand-up style sentences roasting ONLY their exact combination of age, zodiac habits, relationship status, and personal note (NEVER invent or mention a photo, expression, pose, outfit, or lighting). Be creative and hyper-specific.",
+  "toxicComment": "One devastatingly funny one-liner punchline summing up their zodiac/relationship roast (no visual references).",
+  "traits": ["Behavioral Roast Tag 1", "Zodiac Roast Tag 2", "Relationship Roast Tag 3"],
+  "theme_color_hex": "#ef4444"
+}`,
+          soulmate: `{
+  "aura_name": "An original, magnetic archetype title for their IDEAL SOULMATE — MUST be in the correct language",
+  "aura_score": <integer 60-98: soulmate magnetism & readiness score calculated from their zodiac, age, and relationship energy>,
+  "analysis_text": "A detailed, vivid 4-5 sentence profile of their ideal soulmate based STRICTLY on the user's age, zodiac sign, relationship status, and personal note (do NOT claim to see the user's photo): describe the soulmate's personality, best zodiac match, communication energy, why they balance each other, and where they'll likely meet.",
+  "toxicComment": "One sharp, honest one-liner about the dating or mindset habit the user must drop to attract this soulmate.",
+  "traits": ["Soulmate Trait 1", "Soulmate Trait 2", "Soulmate Trait 3"],
+  "theme_color_hex": "#ec4899"
+}`,
+        };
 
-    const soloJsonInstructionsLocked: Record<string, string> = {
-      general: `{
+    const soloJsonInstructionsLocked: Record<string, string> = hasSoloPhoto
+      ? {
+          general: `{
   "aura_name": "An original, charismatic, hyper-specific aura archetype title capturing their true vibe — MUST be in the correct language",
   "aura_score": <integer 45-97: realistic aura score calculated from their photo presence, expression, style, and zodiac energy>,
   "analysis_text": "1-2 intriguing, spot-on sentences about the immediate energy their photo/vibe gives off, cutting off right before the deepest personality insight... <blur>The rest of the rich, perceptive, balanced paragraph revealing their hidden strengths, subtle habits, and true aura dynamic...</blur>",
@@ -1043,7 +1222,7 @@ Your output must be purely JSON and strictly follow this exact structure:
   "traits": ["Unique Trait 1", "Unique Trait 2", "Unique Trait 3"],
   "theme_color_hex": "#c084fc"
 }`,
-      roast: `{
+          roast: `{
   "aura_name": "A hilarious, savage comedy-roast title tailored to their vibe — MUST be in the correct language",
   "aura_score": <integer 15-78: comedic roast score reflecting how hard their vibe got roasted>,
   "analysis_text": "1-2 sharp setup sentences cutting off right at the climax... <blur>The rest of the relentless, hilarious stand-up roast dissecting their photo and habits...</blur>",
@@ -1051,7 +1230,7 @@ Your output must be purely JSON and strictly follow this exact structure:
   "traits": ["Roast Tag 1", "Roast Tag 2", "Roast Tag 3"],
   "theme_color_hex": "#ef4444"
 }`,
-      soulmate: `{
+          soulmate: `{
   "aura_name": "An original, magnetic archetype title for their IDEAL SOULMATE — MUST be in the correct language",
   "aura_score": <integer 60-98: soulmate magnetism & readiness score calculated from their aura>,
   "analysis_text": "1-2 intriguing sentences describing the initial energy of their ideal match, cutting off right before revealing their zodiac sign and meeting scenario... <blur>The rest of the detailed soulmate profile, best zodiac match, and where they will meet...</blur>",
@@ -1059,14 +1238,50 @@ Your output must be purely JSON and strictly follow this exact structure:
   "traits": ["Soulmate Trait 1", "Soulmate Trait 2", "Soulmate Trait 3"],
   "theme_color_hex": "#ec4899"
 }`,
-    };
+        }
+      : {
+          general: `{
+  "aura_name": "An original, charismatic, hyper-specific personality archetype title (NO visual words) — MUST be in the correct language",
+  "aura_score": <integer 45-97: realistic aura score calculated from their zodiac psychology, age, relationship energy, and note>,
+  "analysis_text": "1-2 intriguing, spot-on sentences about the immediate psychological/zodiac energy they project (zero photo/visual references), cutting off right before the deepest personality insight... <blur>The rest of the rich, perceptive, balanced paragraph revealing their hidden strengths, subtle habits, and true inner dynamic...</blur>",
+  "toxicComment": "One razor-sharp one-liner observation about their inner personality contrast (no visual references).",
+  "traits": ["Psychological Trait 1", "Zodiac/Relationship Trait 2", "Inner Vibe Trait 3"],
+  "theme_color_hex": "#c084fc"
+}`,
+          roast: `{
+  "aura_name": "A hilarious, savage comedy-roast title tailored to their zodiac & relationship vibe (NO visual words) — MUST be in the correct language",
+  "aura_score": <integer 15-78: comedic roast score reflecting how hard their vibe got roasted>,
+  "analysis_text": "1-2 sharp setup sentences about their zodiac/age/relationship choices cutting off right at the climax (no photo claims)... <blur>The rest of the relentless, hilarious stand-up roast dissecting their habits and contradictions...</blur>",
+  "toxicComment": "One funny one-liner roast punchline (no visual references).",
+  "traits": ["Behavioral Roast Tag 1", "Zodiac Roast Tag 2", "Relationship Roast Tag 3"],
+  "theme_color_hex": "#ef4444"
+}`,
+          soulmate: `{
+  "aura_name": "An original, magnetic archetype title for their IDEAL SOULMATE — MUST be in the correct language",
+  "aura_score": <integer 60-98: soulmate magnetism & readiness score calculated from their zodiac and relationship energy>,
+  "analysis_text": "1-2 intriguing sentences describing the initial compatibility energy of their ideal match (no photo references), cutting off right before revealing their zodiac sign and meeting scenario... <blur>The rest of the detailed soulmate profile, best zodiac match, and where they will meet...</blur>",
+  "toxicComment": "One sharp one-liner about their love-life pattern.",
+  "traits": ["Soulmate Trait 1", "Soulmate Trait 2", "Soulmate Trait 3"],
+  "theme_color_hex": "#ec4899"
+}`,
+        };
 
     // Senaryoya göre prompt metni
-    const scenarioPromptSuffix: Record<string, string> = {
-      general: "Perform a genuine, balanced, deeply observant Vibe & Aura Analysis. Read their photo and traits like a perceptive best friend: highlight their real charisma/green flags and playfully call out their subtle quirks without blindly roasting them.",
-      roast: "ROAST the user MERCILESSLY in a stand-up comedy style. Weaponize the specific details in their photo, zodiac, and relationship status.",
-      soulmate: "Profile the user's IDEAL SOULMATE based on their aura and zodiac. Reveal who they should date, their soulmate's best zodiac signs, personality archetype, and meeting scenario.",
-    };
+    const scenarioPromptSuffix: Record<string, string> = hasSoloPhoto
+      ? {
+          general: "Perform a genuine, balanced, deeply observant Vibe & Aura Analysis. Read their photo and traits like a perceptive best friend: highlight their real charisma/green flags and playfully call out their subtle quirks without blindly roasting them.",
+          roast: "ROAST the user MERCILESSLY in a stand-up comedy style. Weaponize the specific details in their photo, zodiac, and relationship status.",
+          soulmate: "Profile the user's IDEAL SOULMATE based on their aura and zodiac. Reveal who they should date, their soulmate's best zodiac signs, personality archetype, and meeting scenario.",
+        }
+      : {
+          general: `Perform a genuine, balanced, deeply observant Vibe & Personality Analysis based ONLY on their age, zodiac archetype, relationship status, and personal note${magicText ? " (dissect the exact subtext of what they wrote in Extra Note!)" : ""}. Highlight their real charisma/green flags and playfully call out their subtle quirks without inventing any photo or visual details.`,
+          roast: `ROAST the user MERCILESSLY in a stand-up comedy style. Weaponize the specific combination of their age, zodiac sign, relationship status, and personal note${magicText ? " (roast what they confessed in Extra Note!)" : ""} without pretending to see any photo.`,
+          soulmate: `Profile the user's IDEAL SOULMATE based STRICTLY on their age, zodiac sign, relationship status, and personal note${magicText ? " (factor in what they wrote in Extra Note!)" : ""}. Reveal who they should date, their soulmate's best zodiac signs, personality archetype, and meeting scenario.`,
+        };
+
+    const soloBasisDirective = hasSoloPhoto
+      ? "Based on these details and the attached photo,"
+      : `${noPhotoGuard}\n\nBased strictly on the non-photo details above (Age, Zodiac, Relationship Status, and Extra Note),`;
 
     let promptText = "";
 
@@ -1078,9 +1293,10 @@ User Details:
 - Zodiac: ${tVal(zodiac, ZODIAC_EN, ZODIAC_TR, locale)}
 - Relationship Status: ${tVal(relationship, REL_EN, REL_TR, locale)}
 - Extra Note (Vibe Question): ${magicText || "None"}
+- Photo Uploaded: ${hasSoloPhoto ? "YES (attached)" : "NO (User skipped photo upload — analyze ONLY age, zodiac, relationship status, and extra note)"}
 - Analysis Type: ${scenarioPromptSuffix[activeScenario] || scenarioPromptSuffix.general}
 
-Based on these details (and the attached photo if any), ${langInstruction} 
+${soloBasisDirective} ${langInstruction} 
 
 CRITICAL SCORING RULE: Give a realistic, organic integer for 'aura_score' between 15 and 98 based on the actual vibe (avoid round multiples of 5 or 10, and never default to a fixed number). ONLY in extremely rare 1% cases, you may use -100, -999, or 999 as a rare Easter egg.
 
@@ -1095,15 +1311,16 @@ User Details:
 - Zodiac: ${tVal(zodiac, ZODIAC_EN, ZODIAC_TR, locale)}
 - Relationship Status: ${tVal(relationship, REL_EN, REL_TR, locale)}
 - Extra Note (Vibe Question): ${magicText || "None"}
+- Photo Uploaded: ${hasSoloPhoto ? "YES (attached)" : "NO (User skipped photo upload — analyze ONLY age, zodiac, relationship status, and extra note)"}
 - Analysis Type: ${scenarioPromptSuffix[activeScenario] || scenarioPromptSuffix.general}
 
-Based on these details (and the attached photo if any), ${langInstruction}
+${soloBasisDirective} ${langInstruction}
 
 CRITICAL SCORING RULE: Give a realistic, organic integer for 'aura_score' between 15 and 98 based on the actual vibe (avoid round multiples of 5 or 10, and never default to a fixed number).
 
 CRITICAL TEASER INSTRUCTIONS:
 1. RATIO RULE: The visible (unblurred) text MUST NOT exceed 20-30% of the total analysis. The remaining 70-80% MUST be completely enclosed inside <blur> and </blur> tags. Do not write long satisfying paragraphs outside <blur>.
-2. ZEIGARNIK INTRO: Start with an eerily accurate observation about their photo or energy. Then, EXACTLY right before revealing the core personality truth, soulmate identity, or punchline, abruptly cut off the sentence and start the <blur>.
+2. ZEIGARNIK INTRO: Start with an eerily accurate observation about ${hasSoloPhoto ? "their photo or energy" : "their personality and zodiac/relationship dynamic"}. Then, EXACTLY right before revealing the core personality truth, soulmate identity, or punchline, abruptly cut off the sentence and start the <blur>.
 
 Your output must be purely JSON and strictly follow this exact structure (fill all values with 100% original content in the requested language):
 ${soloJsonInstructionsLocked[activeScenario] || soloJsonInstructionsLocked.general}
@@ -1111,11 +1328,12 @@ ${soloJsonInstructionsLocked[activeScenario] || soloJsonInstructionsLocked.gener
     }
 
     // İçerik dizisini hazırlayalım
-    const userContents: any[] = [];
+    const userContents: AIContentPart[] = [];
 
     // Fotoğraf Base64 olarak gelmişse
-    if (photoBase64 && photoBase64.startsWith("data:")) {
+    if (hasSoloPhoto) {
       const { mimeType, base64Data } = parseBase64Image(photoBase64);
+      userContents.push({ text: "[Attached Image: User's photo]" });
       userContents.push({
         inlineData: { data: base64Data, mimeType },
       });
@@ -1165,11 +1383,12 @@ ${soloJsonInstructionsLocked[activeScenario] || soloJsonInstructionsLocked.gener
 
     parsedJson.isUnlocked = isUnlocked;
     return NextResponse.json(parsedJson);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[API Error /analyze]", error);
+    const errMsg = getErrorInfo(error).message;
     // Asıl hatayı direkt frontende bas!
     return NextResponse.json(
-      { error: error?.message || JSON.stringify(error) },
+      { error: errMsg || JSON.stringify(error) },
       { status: 500 }
     );
   }

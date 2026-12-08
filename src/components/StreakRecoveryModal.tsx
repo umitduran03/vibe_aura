@@ -70,10 +70,9 @@ export default function StreakRecoveryModal() {
         exit={{ opacity: 0 }}
       >
         <motion.div
-          className="relative w-full max-w-sm rounded-3xl overflow-hidden p-6 text-center border border-white/10"
+          className="relative w-full max-w-sm rounded-3xl overflow-hidden p-6 text-center surface-modal"
           style={{
-            background: "linear-gradient(180deg, rgba(20,10,30,0.95) 0%, rgba(10,5,15,0.98) 100%)",
-            boxShadow: "0 20px 60px -10px rgba(249,115,22,0.3)"
+            boxShadow: "0 20px 60px -10px rgba(249,115,22,0.28)"
           }}
           initial={{ scale: 0.9, y: 20 }}
           animate={{ scale: 1, y: 0 }}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import OfflineBanner from "@/components/OfflineBanner";
@@ -18,6 +18,13 @@ const inter = Inter({
   display: "swap",
 });
 
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
+
 type Props = {
   children: React.ReactNode;
   params: Promise<{ lang: string }>;
@@ -30,9 +37,7 @@ export async function generateStaticParams() {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  themeColor: "#050510",
+  themeColor: "#06060e",
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -167,7 +172,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   const isTr = lang === "tr";
 
   return (
-    <html lang={lang} suppressHydrationWarning className={`${inter.variable} h-full`} style={{ backgroundColor: "#050510" }}>
+    <html lang={lang} suppressHydrationWarning className={`${inter.variable} ${plusJakartaSans.variable} h-full`} style={{ backgroundColor: "#06060e" }}>
       <head>
         {/* Google Search Console & Google AdSense Verification */}
         <meta name="google-site-verification" content="D41h1N2A_WHp7CwkRMW19KP1XYPFdQ6YdXXH_edJ1xQ" />
@@ -302,7 +307,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <link rel="dns-prefetch" href="https://www.google.com" />
         <link rel="dns-prefetch" href="https://securetoken.googleapis.com" />
       </head>
-      <body className="min-h-full bg-background text-foreground antialiased" style={{ backgroundColor: "#050510" }}>
+      <body className="min-h-full bg-background text-foreground antialiased" style={{ backgroundColor: "#06060e" }}>
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -314,12 +319,6 @@ export default async function LocaleLayout({ children, params }: Props) {
             `,
           }}
         />
-        {/* Google AdSense — Yalnızca zengin SEO/içerik sayfalarında yüklenir; ana sayfa (splash/onboarding/uygulama içi), ödeme ve yasal sayfalarda AdBannerController yönetir. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=location.pathname.replace(/\\/+$/,"");if(!p||p==="/en"||p==="/tr")return;var blocked=["/privacy","/terms","/about","/contact","/payment-success","/history"];for(var i=0;i<blocked.length;i++){var b=blocked[i];if(p==="/en"+b||p==="/tr"+b||p.indexOf("/en"+b+"/")===0||p.indexOf("/tr"+b+"/")===0)return;}var loaded=false;function loadAds(){if(loaded)return;loaded=true;['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.removeEventListener(e,loadAds);});if(document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]'))return;var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4394628220494584';document.head.appendChild(s);}['scroll','touchstart','pointerdown','keydown'].forEach(function(e){window.addEventListener(e,loadAds,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(loadAds,3500);},{once:true});}catch(e){}})();`,
-          }}
-        />
         {/* GLOBAL PRE-LOADER: Orijinal Neon V Wave */}
         <div
           id="global-loader"
@@ -327,7 +326,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             position: "fixed",
             inset: 0,
             zIndex: 99999,
-            backgroundColor: "#050510",
+            backgroundColor: "#06060e",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",

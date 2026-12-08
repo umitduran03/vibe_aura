@@ -21,6 +21,7 @@ import {
   Gift,
   Copy,
   Check,
+  Globe,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { useStreakStore } from "@/store/useStreakStore";
@@ -183,9 +184,10 @@ export default function SettingsDrawer() {
           type: "info",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
       console.error("[SettingsDrawer] Link account failed:", err);
-      if (err?.code !== "auth/popup-closed-by-user" && err?.code !== "auth/cancelled-popup-request") {
+      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
         setLinkFeedback({
           text: t.onboardingGenericError,
           type: "error",
@@ -206,7 +208,7 @@ export default function SettingsDrawer() {
       useAppStore.getState().setHasAcceptedTerms(null);
       setScreen("onboarding");
       close();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[SettingsDrawer] Delete account error:", err);
       setDeleteError(t.settingsDeleteAccountError);
     } finally {
@@ -247,27 +249,26 @@ export default function SettingsDrawer() {
       {/* ─── Drawer ─── */}
       <AnimatePresence>
         {isOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={close}
-            />
-
-            {/* Panel */}
-            <motion.div
-              className="fixed inset-y-0 right-0 z-[81] w-full max-w-[340px] flex flex-col"
+          <motion.div
+            key="settings-backdrop"
+            className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={close}
+          />
+        )}
+        {isOpen && (
+          <motion.div
+            key="settings-panel"
+            className="fixed inset-y-0 right-0 z-[81] w-full max-w-[340px] sm:max-w-[380px] md:max-w-[400px] flex flex-col surface-modal"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 300, damping: 32 }}
               style={{
-                background: "linear-gradient(180deg, rgba(18,12,30,0.98) 0%, rgba(8,6,15,0.99) 100%)",
-                borderLeft: "1px solid rgba(255,255,255,0.08)",
-                boxShadow: "-20px 0 60px rgba(0,0,0,0.5)",
+                borderLeft: "1px solid rgba(255,255,255,0.1)",
+                boxShadow: "-20px 0 60px rgba(0,0,0,0.55)",
               }}
             >
               {/* ─── Header ─── */}
@@ -550,8 +551,8 @@ export default function SettingsDrawer() {
                             setTimeout(() => setInviteCopied(false), 2500);
                             return;
                           }
-                        } catch (err: any) {
-                          if (err?.name === "AbortError") return;
+                        } catch (err: unknown) {
+                          if ((err as { name?: string })?.name === "AbortError") return;
                         }
                         try {
                           await navigator.clipboard.writeText(shareUrl);
@@ -579,32 +580,36 @@ export default function SettingsDrawer() {
                 )}
 
                 {/* ─── Language Selector ─── */}
-                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/30 mb-3 px-1">
-                  {t.langSelectorTitle}
+                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/55 mb-3 px-1 flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5 text-purple-300" />
+                  <span>{t.langSelectorTitle}</span>
                 </p>
                 <div className="flex gap-2 mb-6">
                   {(["en", "tr"] as const).map((lang) => (
                     <button
                       key={lang}
                       onClick={() => handleLocaleChange(lang)}
-                      className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                      className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
                         locale === lang
                           ? "text-white shadow-lg"
-                          : "text-white/50 bg-white/5 hover:bg-white/10"
+                          : "text-white/65 bg-white/5 hover:bg-white/10 hover:text-white"
                       }`}
                       style={locale === lang ? {
                         background: "linear-gradient(135deg, rgba(139,92,246,0.3) 0%, rgba(236,72,153,0.3) 100%)",
-                        border: "1px solid rgba(139,92,246,0.4)",
+                        border: "1px solid rgba(139,92,246,0.45)",
                       } : {
                         border: "1px solid rgba(255,255,255,0.08)",
                       }}
                     >
-                      {lang === "en" ? `🇬🇧 ${t.langEn}` : `🇹🇷 ${t.langTr}`}
+                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-white/10 tracking-wider">
+                        {lang === "en" ? "EN" : "TR"}
+                      </span>
+                      <span>{lang === "en" ? t.langEn : t.langTr}</span>
                     </button>
                   ))}
                 </div>
 
-                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/30 mb-3 px-1">
+                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/55 mb-3 px-1">
                   {t.settingsResources}
                 </p>
                 <div className="space-y-1.5 mb-6">
@@ -615,7 +620,7 @@ export default function SettingsDrawer() {
                     className="flex items-center gap-3 p-3.5 rounded-xl transition-all duration-200 hover:bg-white/5 group cursor-pointer"
                     style={{
                       background: "rgba(255,255,255,0.02)",
-                      border: "1px solid rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.06)",
                     }}
                   >
                     <div
@@ -625,10 +630,10 @@ export default function SettingsDrawer() {
                       <Sparkles className="h-4 w-4 text-pink-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white/80 group-hover:text-white transition-colors">
+                      <p className="text-sm font-medium text-white/85 group-hover:text-white transition-colors">
                         {t.settingsTrends}
                       </p>
-                      <p className="text-[11px] text-white/35">{t.settingsTrendsSub}</p>
+                      <p className="text-xs text-white/50">{t.settingsTrendsSub}</p>
                     </div>
                   </Link>
 
@@ -639,7 +644,7 @@ export default function SettingsDrawer() {
                     className="flex items-center gap-3 p-3.5 rounded-xl transition-all duration-200 hover:bg-white/5 group cursor-pointer"
                     style={{
                       background: "rgba(255,255,255,0.02)",
-                      border: "1px solid rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.06)",
                     }}
                   >
                     <div
@@ -649,10 +654,10 @@ export default function SettingsDrawer() {
                       <BookOpen className="h-4 w-4 text-purple-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white/80 group-hover:text-white transition-colors">
+                      <p className="text-sm font-medium text-white/85 group-hover:text-white transition-colors">
                         {t.settingsDict}
                       </p>
-                      <p className="text-[11px] text-white/35">{t.settingsDictSub}</p>
+                      <p className="text-xs text-white/50">{t.settingsDictSub}</p>
                     </div>
                   </Link>
 
@@ -663,7 +668,7 @@ export default function SettingsDrawer() {
                     className="flex items-center gap-3 p-3.5 rounded-xl transition-all duration-200 hover:bg-white/5 group cursor-pointer"
                     style={{
                       background: "rgba(255,255,255,0.02)",
-                      border: "1px solid rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.06)",
                     }}
                   >
                     <div
@@ -673,15 +678,15 @@ export default function SettingsDrawer() {
                       <FileText className="h-4 w-4 text-blue-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white/80 group-hover:text-white transition-colors">
+                      <p className="text-sm font-medium text-white/85 group-hover:text-white transition-colors">
                         {t.settingsFaq}
                       </p>
-                      <p className="text-[11px] text-white/35">{t.settingsFaqSub}</p>
+                      <p className="text-xs text-white/50">{t.settingsFaqSub}</p>
                     </div>
                   </Link>
                 </div>
 
-                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/30 mb-3 px-1">
+                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/55 mb-3 px-1">
                   {t.settingsLegal}
                 </p>
                 <div className="space-y-1.5 mb-6">
@@ -691,7 +696,7 @@ export default function SettingsDrawer() {
                     className="flex items-center gap-3 p-3.5 rounded-xl transition-all duration-200 hover:bg-white/5 group cursor-pointer"
                     style={{
                       background: "rgba(255,255,255,0.02)",
-                      border: "1px solid rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.06)",
                     }}
                   >
                     <div
@@ -701,10 +706,10 @@ export default function SettingsDrawer() {
                       <FileText className="h-4 w-4 text-purple-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white/80 group-hover:text-white transition-colors">
+                      <p className="text-sm font-medium text-white/85 group-hover:text-white transition-colors">
                         {t.settingsTerms}
                       </p>
-                      <p className="text-[11px] text-white/35">{t.settingsTermsSub}</p>
+                      <p className="text-xs text-white/50">{t.settingsTermsSub}</p>
                     </div>
                   </Link>
 
@@ -714,7 +719,7 @@ export default function SettingsDrawer() {
                     className="flex items-center gap-3 p-3.5 rounded-xl transition-all duration-200 hover:bg-white/5 group cursor-pointer"
                     style={{
                       background: "rgba(255,255,255,0.02)",
-                      border: "1px solid rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.06)",
                     }}
                   >
                     <div
@@ -724,15 +729,15 @@ export default function SettingsDrawer() {
                       <Shield className="h-4 w-4 text-cyan-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white/80 group-hover:text-white transition-colors">
+                      <p className="text-sm font-medium text-white/85 group-hover:text-white transition-colors">
                         {t.settingsPrivacy}
                       </p>
-                      <p className="text-[11px] text-white/35">{t.settingsPrivacySub}</p>
+                      <p className="text-xs text-white/50">{t.settingsPrivacySub}</p>
                     </div>
                   </Link>
                 </div>
 
-                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/30 mb-3 px-1">
+                <p className="text-[11px] font-semibold tracking-widest uppercase text-white/55 mb-3 px-1">
                   {t.settingsApp}
                 </p>
                 <div className="space-y-1.5 mb-8">
@@ -782,8 +787,8 @@ export default function SettingsDrawer() {
                       <Crown className="h-4 w-4 text-pink-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white/80">{t.settingsVersion}</p>
-                      <p className="text-[11px] text-white/35">1.0.0 (beta)</p>
+                      <p className="text-sm font-medium text-white/85">{t.settingsVersion}</p>
+                      <p className="text-xs text-white/50">1.0.0 (beta)</p>
                     </div>
                   </div>
                 </div>
@@ -818,7 +823,7 @@ export default function SettingsDrawer() {
                 {/* ─── Delete Account Button ─── */}
                 <motion.button
                   onClick={() => { hapticMedium(); setShowDeleteConfirm(true); setDeleteError(null); }}
-                  className="w-full flex items-center justify-center gap-2 p-3 rounded-xl text-xs font-medium text-white/25 hover:text-red-400/60 transition-all duration-300 cursor-pointer mt-1"
+                  className="w-full flex items-center justify-center gap-2 p-3 rounded-xl text-xs font-medium text-white/45 hover:text-red-400/80 transition-all duration-300 cursor-pointer mt-1"
                   whileTap={{ scale: 0.98 }}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -829,43 +834,43 @@ export default function SettingsDrawer() {
 
               {/* ─── Footer ─── */}
               <div className="px-5 py-5 border-t border-white/5 mt-auto">
-                <p className="text-[11px] text-center text-white/20 leading-relaxed">
+                <p className="text-[11px] text-center text-white/45 leading-relaxed">
                   {t.settingsMadeWith}
                   <br />
                   {t.settingsCopyright.replace("{year}", new Date().getFullYear().toString())}
                 </p>
-                <p className="text-[9px] text-center text-white/15 mt-2 tracking-wide">
+                <p className="text-[10px] text-center text-white/35 mt-2 tracking-wide">
                   {t.settingsForEntertainment}
                 </p>
               </div>
-            </motion.div>
-          </>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* ─── Guest Logout Warning Modal ─── */}
       <AnimatePresence>
         {showGuestLogoutConfirm && (
-          <>
-            <motion.div
-              className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => !isLinking && setShowGuestLogoutConfirm(false)}
-            />
-            <motion.div
-              className="fixed inset-0 z-[91] flex items-center justify-center px-6"
+          <motion.div
+            key="guest-logout-backdrop"
+            className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => !isLinking && setShowGuestLogoutConfirm(false)}
+          />
+        )}
+        {showGuestLogoutConfirm && (
+          <motion.div
+            key="guest-logout-modal"
+            className="fixed inset-0 z-[91] flex items-center justify-center px-6"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
               <motion.div
-                className="w-full max-w-[320px] rounded-2xl p-6"
+                className="w-full max-w-[340px] rounded-2xl p-6 surface-modal"
                 style={{
-                  background: "linear-gradient(170deg, rgba(25,16,40,0.98) 0%, rgba(12,8,20,0.99) 100%)",
                   border: "1px solid rgba(139,92,246,0.3)",
-                  boxShadow: "0 20px 60px rgba(0,0,0,0.6)",
                 }}
                 initial={{ scale: 0.85, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
@@ -921,34 +926,34 @@ export default function SettingsDrawer() {
                   {t.settingsDeleteAccountCancel}
                 </motion.button>
               </motion.div>
-            </motion.div>
-          </>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* ─── Delete Account Confirmation Modal ─── */}
       <AnimatePresence>
         {showDeleteConfirm && (
-          <>
-            <motion.div
-              className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => !isDeletingAccount && setShowDeleteConfirm(false)}
-            />
-            <motion.div
-              className="fixed inset-0 z-[91] flex items-center justify-center px-6"
+          <motion.div
+            key="delete-account-backdrop"
+            className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => !isDeletingAccount && setShowDeleteConfirm(false)}
+          />
+        )}
+        {showDeleteConfirm && (
+          <motion.div
+            key="delete-account-modal"
+            className="fixed inset-0 z-[91] flex items-center justify-center px-6"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
               <motion.div
-                className="w-full max-w-[320px] rounded-2xl p-6"
+                className="w-full max-w-[340px] rounded-2xl p-6 surface-modal"
                 style={{
-                  background: "linear-gradient(170deg, rgba(35,10,10,0.97) 0%, rgba(15,5,5,0.99) 100%)",
-                  border: "1px solid rgba(239,68,68,0.2)",
-                  boxShadow: "0 20px 60px rgba(0,0,0,0.6)",
+                  border: "1px solid rgba(239,68,68,0.28)",
                 }}
                 initial={{ scale: 0.85, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
@@ -992,8 +997,7 @@ export default function SettingsDrawer() {
                   {t.settingsDeleteAccountCancel}
                 </motion.button>
               </motion.div>
-            </motion.div>
-          </>
+          </motion.div>
         )}
       </AnimatePresence>
     </>

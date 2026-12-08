@@ -1,0 +1,83 @@
+"use client";
+
+import { useEffect } from "react";
+import { useAppStore } from "@/store/useAppStore";
+
+const EXTRAS_PALETTES = {
+  "toxic-ex": { primary: "#ef4444", secondary: "#f97316" },
+  situationship: { primary: "#d946ef", secondary: "#8b5cf6" },
+  "mood-reset": { primary: "#14b8a6", secondary: "#06b6d4" },
+  "delulu-check": { primary: "#f59e0b", secondary: "#ea580c" },
+  "rizz-architect": { primary: "#8b5cf6", secondary: "#6366f1" },
+  "profile-autopsy": { primary: "#7c3aed", secondary: "#3b82f6" },
+} as const;
+
+const DUO_PALETTES = {
+  battle: { primary: "#f59e0b", secondary: "#ef4444" },
+  ex: { primary: "#ef4444", secondary: "#ec4899" },
+  platonic: { primary: "#3b82f6", secondary: "#ec4899" },
+  bff: { primary: "#06b6d4", secondary: "#8b5cf6" },
+  flirt: { primary: "#ec4899", secondary: "#8b5cf6" },
+} as const;
+
+const SOLO_PALETTES = {
+  roast: { primary: "#f97316", secondary: "#ef4444" },
+  soulmate: { primary: "#ec4899", secondary: "#f43f5e" },
+  general: { primary: "#8b5cf6", secondary: "#6366f1" },
+} as const;
+
+/**
+ * AmbientBackground — Dynamically shifts `--mood-primary` and `--mood-secondary`
+ * based on active screen, mode, scenario, or result aura color.
+ */
+export default function AmbientBackground() {
+  const currentScreen = useAppStore((s) => s.currentScreen);
+  const analysisMode = useAppStore((s) => s.analysisMode);
+  const soloScenario = useAppStore((s) => s.soloScenario);
+  const duoRelationType = useAppStore((s) => s.duoRelationType);
+  const extrasType = useAppStore((s) => s.extrasType);
+  const isExtrasModalOpen = useAppStore((s) => s.isExtrasModalOpen);
+  const auraColor = useAppStore((s) => s.auraResult?.theme_color_hex);
+  const duoColor = useAppStore((s) => s.duoResult?.theme_color_hex);
+  const extrasColor = useAppStore((s) => s.extrasResult?.theme_color_hex);
+
+  let palette: { primary: string; secondary: string } =
+    SOLO_PALETTES[soloScenario] || SOLO_PALETTES.general;
+
+  if (currentScreen === "result") {
+    if (analysisMode === "duo" && duoColor) {
+      palette = { primary: duoColor, secondary: "#ec4899" };
+    } else if (auraColor) {
+      palette = { primary: auraColor, secondary: "#6366f1" };
+    }
+  } else if (currentScreen === "extras-result" || (isExtrasModalOpen && extrasType)) {
+    if (currentScreen === "extras-result" && extrasColor) {
+      const base = extrasType ? EXTRAS_PALETTES[extrasType] : { secondary: "#8b5cf6" };
+      palette = { primary: extrasColor, secondary: base.secondary };
+    } else if (extrasType && EXTRAS_PALETTES[extrasType]) {
+      palette = EXTRAS_PALETTES[extrasType];
+    }
+  } else if (analysisMode === "duo") {
+    palette = DUO_PALETTES[duoRelationType] || DUO_PALETTES.flirt;
+  }
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--mood-primary", palette.primary);
+    root.style.setProperty("--mood-secondary", palette.secondary);
+    root.style.setProperty("--mood-glow", `${palette.primary}47`);
+  }, [palette.primary, palette.secondary]);
+
+  return (
+    <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+      <div
+        className="absolute -top-40 left-[24%] w-[32rem] h-[32rem] md:w-[44rem] md:h-[44rem] rounded-full blur-[160px] opacity-[0.08] transition-all duration-1000"
+        style={{ backgroundColor: palette.primary }}
+      />
+      <div
+        className="absolute top-[18%] -right-12 w-[30rem] h-[30rem] md:w-[42rem] md:h-[42rem] rounded-full blur-[165px] opacity-[0.085] transition-all duration-1000"
+        style={{ backgroundColor: palette.secondary }}
+      />
+    </div>
+  );
+}

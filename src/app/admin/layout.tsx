@@ -1,10 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "../globals.css";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
   display: "swap",
 });
 
@@ -25,7 +32,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#050510",
+  themeColor: "#06060e",
 };
 
 export default function AdminLayout({
@@ -34,10 +41,10 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="tr" className={`${inter.variable} min-h-full`}>
+    <html lang="tr" className={`${inter.variable} ${plusJakartaSans.variable} min-h-full`}>
       <body
-        className="min-h-dvh bg-[#050510] text-zinc-100 antialiased"
-        style={{ backgroundColor: "#050510" }}
+        className="min-h-dvh bg-[#06060e] text-zinc-100 antialiased"
+        style={{ backgroundColor: "#06060e" }}
       >
         {children}
       </body>

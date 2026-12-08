@@ -78,11 +78,7 @@ export default function WelcomeTour() {
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: -20 }}
-            className="relative w-full max-w-[360px] glass-panel border border-white/10 rounded-3xl p-6 flex flex-col items-center overflow-hidden"
-            style={{
-              background: "linear-gradient(170deg, rgba(25,18,40,0.95) 0%, rgba(10,8,18,0.98) 100%)",
-              boxShadow: "0 30px 60px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.1)",
-            }}
+            className="relative w-full max-w-[360px] sm:max-w-md surface-modal rounded-3xl p-6 flex flex-col items-center overflow-hidden"
           >
             {/* Ambient Glow */}
             <div className="absolute -top-20 -left-20 w-40 h-40 bg-purple-500/20 blur-[60px] rounded-full pointer-events-none" />
@@ -130,10 +126,8 @@ export default function WelcomeTour() {
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
-            className="relative w-full max-w-[360px] glass-panel border border-white/10 rounded-3xl p-6 flex flex-col"
+            className="relative w-full max-w-[360px] sm:max-w-md surface-modal rounded-3xl p-6 flex flex-col"
             style={{
-              background: "linear-gradient(170deg, rgba(25,18,40,0.95) 0%, rgba(10,8,18,0.98) 100%)",
-              boxShadow: "0 30px 60px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.1)",
               minHeight: "340px"
             }}
           >

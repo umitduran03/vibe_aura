@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from "react";
  * İçerik paragrafları arasına yerleştirilir.
  * Reklam yoksa (unfilled) kendi kendine çöker, boş alan kalmaz.
  */
+const ADS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_ADS === "true";
+
 export default function InArticleAd() {
   const containerRef = useRef<HTMLDivElement>(null);
   const insRef = useRef<HTMLModElement>(null);
@@ -16,6 +18,7 @@ export default function InArticleAd() {
   const [isFilled, setIsFilled] = useState(false);
 
   useEffect(() => {
+    if (!ADS_ENABLED) return;
     const pushAd = () => {
       if (pushedRef.current) return;
       pushedRef.current = true;
@@ -66,6 +69,8 @@ export default function InArticleAd() {
       observer.disconnect();
     };
   }, []);
+
+  if (!ADS_ENABLED) return null;
 
   return (
     <div ref={containerRef} className={isFilled ? "my-8 w-full text-center flex items-center justify-center" : "w-full text-center overflow-hidden"}>

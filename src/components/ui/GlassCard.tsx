@@ -36,10 +36,10 @@ export default function GlassCard({
       whileTap={tapScale}
       whileHover={hoverScale}
       className={`
-        glass-panel p-4 text-left transition-all duration-300 cursor-pointer w-full
+        rounded-2xl p-4 text-left transition-all duration-300 cursor-pointer w-full border
         ${selected
-          ? "border-accent/40 bg-accent/20"
-          : "hover:bg-white/10"
+          ? "border-accent/45 bg-accent/15 shadow-[0_0_24px_rgba(192,132,252,0.16)]"
+          : "bg-white/[0.03] border-white/[0.08] shadow-none hover:bg-white/[0.06] hover:border-white/15"
         }
         ${className}
       `}

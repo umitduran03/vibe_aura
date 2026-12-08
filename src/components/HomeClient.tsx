@@ -9,6 +9,7 @@ const loadFeatures = () =>
 
 // ─── Kritik yol: ilk render'da hemen gösterilecekler ───
 import AuthProvider from "@/components/AuthProvider";
+import AmbientBackground from "@/components/AmbientBackground";
 import SplashScreen from "@/components/SplashScreen";
 import OnboardingBanner from "@/components/OnboardingBanner";
 
@@ -485,7 +486,8 @@ export default function HomeClient() {
   return (
     <AuthProvider>
       <LazyMotion features={loadFeatures}>
-        <main className="relative mx-auto w-full max-w-[430px] min-h-dvh overflow-hidden flex flex-col">
+        <AmbientBackground />
+        <main className="relative z-10 mx-auto w-full max-w-[460px] md:max-w-[760px] lg:max-w-[1100px] xl:max-w-[1180px] min-h-dvh overflow-x-clip flex flex-col">
           <OnboardingBanner />
           <WelcomeTour />
           <AnimatePresence

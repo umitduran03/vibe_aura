@@ -70,11 +70,7 @@ export default function InstallBanner() {
 
   return (
     <div
-      className="fixed bottom-6 left-4 right-4 z-[999] backdrop-blur-2xl rounded-2xl p-4 flex items-center justify-between gap-4 shadow-[0_10px_40px_rgba(0,0,0,0.5)] border border-white/10 transition-all duration-300 ease-out"
-      style={{
-        background:
-          "linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(236,72,153,0.15) 100%)",
-      }}
+      className="fixed bottom-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-md z-[999] surface-modal rounded-2xl p-4 flex items-center justify-between gap-4 transition-all duration-300 ease-out"
     >
       <div className="flex-1">
         <p className="text-white font-bold text-[14px]">{t.installTitle}</p>

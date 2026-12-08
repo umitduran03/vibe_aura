@@ -52,7 +52,7 @@ export default function AnalyzingScreen() {
       className="fixed inset-0 z-50 flex flex-col justify-between items-center overflow-hidden"
       style={{
         background:
-          "linear-gradient(145deg, #0a0a0f 0%, #1a1025 50%, #0d0d1a 100%)",
+          "radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--mood-primary, #8b5cf6) 22%, #06060e) 0%, #06060e 72%)",
       }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -63,18 +63,19 @@ export default function AnalyzingScreen() {
       {/* Safely Centered Animation Area */}
       <div className="flex-grow flex flex-col items-center justify-center gap-8 w-full pointer-events-none px-4">
         {/* Pulsing rings */}
-        <div className="relative flex items-center justify-center">
+        <div className="relative flex items-center justify-center sm:scale-110">
           {[1, 2, 3].map((ring) => (
             <m.div
               key={ring}
-              className="absolute rounded-full border border-accent/20"
+              className="absolute rounded-full border"
               style={{
                 width: `${ring * 80}px`,
                 height: `${ring * 80}px`,
+                borderColor: "color-mix(in srgb, var(--mood-primary, #c084fc) 35%, transparent)",
               }}
               animate={{
                 scale: [1, 1.2, 1],
-                opacity: [0.2, 0.5, 0.2],
+                opacity: [0.25, 0.55, 0.25],
               }}
               transition={{
                 duration: 2 + ring * 0.3,
@@ -96,12 +97,12 @@ export default function AnalyzingScreen() {
               rotate: { duration: 4, repeat: Infinity, ease: "linear" },
             }}
           >
-            <Sparkles className="h-8 w-8 text-accent" />
+            <Sparkles className="h-8 w-8" style={{ color: "var(--mood-primary, #c084fc)" }} />
           </m.div>
         </div>
 
         {/* Cycling text */}
-        <div className="h-12 overflow-hidden w-full max-w-[320px]">
+        <div className="h-12 overflow-hidden w-full max-w-[360px]">
           <m.div
             animate={{ y: [0, -48, -96, -144, -192] }}
             transition={{
@@ -113,7 +114,7 @@ export default function AnalyzingScreen() {
           >
             {loadingPhrases.map((phrase, i) => (
               <div key={i} className="h-12 flex items-center justify-center px-4">
-                <p className="text-sm font-medium text-text-secondary tracking-widest uppercase text-center leading-relaxed">
+                <p className="font-display text-sm font-semibold text-white/75 tracking-widest uppercase text-center leading-relaxed">
                   {phrase}
                 </p>
               </div>
@@ -124,7 +125,10 @@ export default function AnalyzingScreen() {
 
 
       {/* Bottom glow */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-48 w-48 rounded-full bg-accent/10 blur-[80px] pointer-events-none" />
+      <div
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 h-48 w-48 rounded-full opacity-20 blur-[80px] pointer-events-none"
+        style={{ backgroundColor: "var(--mood-secondary, #ec4899)" }}
+      />
     </m.div>
   );
 }

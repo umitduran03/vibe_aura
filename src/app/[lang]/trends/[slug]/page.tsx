@@ -207,7 +207,7 @@ export default async function TrendArticlePage({ params }: { params: Promise<{ s
   }
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white selection:bg-indigo-500/30">
+    <div className="min-h-dvh bg-background text-white selection:bg-indigo-500/30">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <div

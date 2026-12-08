@@ -50,7 +50,7 @@ export default function VibeDictionaryClient({ dictionaryTerms }: { dictionaryTe
                   {section.icon}
                   <h2 className="text-2xl font-bold text-white">{section.category}</h2>
                 </div>
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {section.terms.map((term: any, tIdx: number) => (
                     <div key={tIdx} className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-white/20 transition-colors">
                       <h3 className="text-lg font-bold text-purple-300 mb-2">{term.word}</h3>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, BookOpen, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpen, Sparkles, Calendar, Globe, Infinity as InfinityIcon, Brain, MessageSquareQuote, Compass } from "lucide-react";
 import { motion } from "framer-motion";
 import VibeDictionaryClient from "@/components/VibeDictionaryClient";
 import { dictionaryTermsEn, dictionaryTermsTr } from "@/lib/dictionary-data";
@@ -18,7 +18,7 @@ const strings = {
     heroBadge: "300+ terms",
     title: "Gen-Z Vibe Dictionary",
     intro: "Confused by modern texting and dating slang? Not sure what '0 rizz', 'no rizz', 'vibe check', 'hard launch', or 'giving me the ick' means? Browse our complete 300+ term encyclopedia of Gen-Z slang, relationship red flags, aura terms, and zodiac traits—then test your own energy with our free AI Vibe Checker.",
-    ctaTopTitle: "Curious about your own vibe & aura score? 📸",
+    ctaTopTitle: "Curious about your own vibe & aura score?",
     ctaTopDesc: "Upload a selfie or chat screenshot and let our AI score your 0–100 aura or roast your vibe.",
     ctaTopBtn: "Get My Vibe Check",
     ctaBottomTitle: "Ready to test your real-life vibe?",
@@ -35,7 +35,7 @@ const strings = {
     heroBadge: "300+ terim",
     title: "Gen-Z Vibe Sözlüğü",
     intro: "Sosyal medya ve flört jargonunda sıkça duyduğun 'vibe check ne demek', 'ick nedir', 'hard launch / soft launch ne demek' veya '0 rizz' gibi kelimelerin gerçek anlamını mı merak ediyorsun? 300'den fazla Gen-Z terimi, ilişki psikolojisi kavramı ve burç analizini buradan öğren; ardından ücretsiz yapay zeka Vibe Testi ile kendi enerjini ölç.",
-    ctaTopTitle: "Kendi vibe ve aura puanını mı merak ediyorsun? 📸",
+    ctaTopTitle: "Kendi vibe ve aura puanını mı merak ediyorsun?",
     ctaTopDesc: "Hemen bir selfie veya mesaj ekran görüntüsü yükle, yapay zeka 0–100 Aura Skorunu hesaplasın.",
     ctaTopBtn: "Vibe Check'imi Al",
     ctaBottomTitle: "Gerçeklerle yüzleşmeye hazır mısın?",
@@ -58,38 +58,46 @@ export default function VibeDictionaryPage() {
 
   const currentDictionary = isTr ? dictionaryTermsTr : dictionaryTermsEn;
 
-  const statsValues = ["300+", "📅", "🌍", "♾️"];
+  const statsItems = [
+    { label: s.statsLabels[0], content: "300+" },
+    { label: s.statsLabels[1], Icon: Calendar },
+    { label: s.statsLabels[2], Icon: Globe },
+    { label: s.statsLabels[3], Icon: InfinityIcon },
+  ];
 
   const relatedTools = [
     {
       href: `/${isTr ? "tr" : "en"}/delulu-check`,
-      emoji: "🤡",
+      Icon: Brain,
+      tint: "text-amber-300 bg-amber-500/15 border-amber-500/25",
       title: isTr ? "Delulu Kontrol" : "Delulu Check",
       desc: isTr ? "Gerçekten delulu musun, yoksa haklı mısın?" : "Are you actually delusional or just right?",
     },
     {
       href: `/${isTr ? "tr" : "en"}/reply-guru`,
-      emoji: "💬",
+      Icon: MessageSquareQuote,
+      tint: "text-violet-300 bg-violet-500/15 border-violet-500/25",
       title: isTr ? "Mesaj Gurusu" : "Reply Guru",
       desc: isTr ? "Ne yazacağını bilemiyor musun?" : "Don't know what to text back?",
     },
     {
       href: `/${isTr ? "tr" : "en"}/situationship-clarifier`,
-      emoji: "🌀",
+      Icon: Compass,
+      tint: "text-fuchsia-300 bg-fuchsia-500/15 border-fuchsia-500/25",
       title: isTr ? "Situationship Netleştirici" : "Situationship Clarifier",
       desc: isTr ? "Bu ilişkinin ne olduğunu öğren" : "Figure out what this even is",
     },
   ];
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white">
+    <div className="min-h-dvh bg-background text-white">
       {/* Background Glow */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-600/20 blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-pink-600/20 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 max-w-3xl mx-auto px-6 py-12 md:py-20">
+      <div className="relative z-10 max-w-4xl lg:max-w-5xl mx-auto px-6 py-12 md:py-20">
         {/* Navigation */}
         <div className="flex items-center gap-4 mb-10">
           <Link
@@ -140,19 +148,22 @@ export default function VibeDictionaryPage() {
           animate={{ opacity: 1, y: 0 }}
           className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12"
         >
-          {s.statsLabels.map((label, i) => (
-            <motion.div
-              key={i}
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/30 transition-all text-center group"
-            >
-              <div className="text-2xl font-black text-cyan-400 group-hover:scale-110 transition-transform">
-                {statsValues[i]}
-              </div>
-              <div className="text-xs text-white/50 mt-1 leading-tight">{label}</div>
-            </motion.div>
-          ))}
+          {statsItems.map((item, i) => {
+            const StatIcon = item.Icon;
+            return (
+              <motion.div
+                key={i}
+                initial={false}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/30 transition-all text-center group flex flex-col items-center justify-center"
+              >
+                <div className="text-2xl font-black text-cyan-400 group-hover:scale-110 transition-transform flex items-center justify-center h-8">
+                  {StatIcon ? <StatIcon className="w-6 h-6" /> : item.content}
+                </div>
+                <div className="text-xs text-white/60 mt-1.5 leading-tight">{item.label}</div>
+              </motion.div>
+            );
+          })}
         </motion.div>
 
         {/* Intro */}
@@ -204,22 +215,27 @@ export default function VibeDictionaryPage() {
           <h2 className="text-2xl font-black text-white mb-2">{s.relatedTitle}</h2>
           <p className="text-white/50 text-sm mb-6">{s.relatedSubtitle}</p>
           <div className="grid md:grid-cols-3 gap-4">
-            {relatedTools.map((tool, i) => (
-              <motion.div
-                key={i}
-                initial={false}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <Link
-                  href={tool.href}
-                  className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/30 hover:bg-white/[0.07] transition-all duration-300 group flex flex-col gap-2 h-full"
+            {relatedTools.map((tool, i) => {
+              const ToolIcon = tool.Icon;
+              return (
+                <motion.div
+                  key={i}
+                  initial={false}
+                  animate={{ opacity: 1, y: 0 }}
                 >
-                  <span className="text-2xl group-hover:scale-110 transition-transform inline-block">{tool.emoji}</span>
-                  <span className="font-bold text-white group-hover:text-cyan-300 transition-colors">{tool.title}</span>
-                  <span className="text-white/50 text-sm leading-relaxed">{tool.desc}</span>
-                </Link>
-              </motion.div>
-            ))}
+                  <Link
+                    href={tool.href}
+                    className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/30 hover:bg-white/[0.07] transition-all duration-300 group flex flex-col gap-3 h-full"
+                  >
+                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center group-hover:scale-110 transition-transform ${tool.tint}`}>
+                      <ToolIcon className="w-5 h-5" />
+                    </div>
+                    <span className="font-bold text-white group-hover:text-cyan-300 transition-colors">{tool.title}</span>
+                    <span className="text-white/65 text-sm leading-relaxed">{tool.desc}</span>
+                  </Link>
+                </motion.div>
+              );
+            })}
           </div>
         </motion.div>
       </div>

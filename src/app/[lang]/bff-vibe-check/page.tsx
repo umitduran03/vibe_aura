@@ -56,14 +56,14 @@ export default async function BffVibeCheckLanding({ params }: { params: Promise<
   ];
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white selection:bg-cyan-500/30 overflow-x-hidden">
+    <div className="min-h-dvh bg-background text-white selection:bg-cyan-500/30 overflow-x-hidden">
       {/* Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-cyan-900/20 blur-[150px]" />
         <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-900/10 blur-[150px]" />
       </div>
 
-      <div className="relative z-10 max-w-4xl mx-auto px-6 py-12 md:py-20">
+      <div className="relative z-10 max-w-4xl lg:max-w-5xl mx-auto px-6 py-12 md:py-20">
         {/* Navigation */}
         <div
           className="flex items-center gap-4 mb-16"

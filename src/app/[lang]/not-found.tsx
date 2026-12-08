@@ -11,7 +11,7 @@ export default function NotFound() {
   const lang = isTr ? "tr" : "en";
 
   return (
-    <div className="min-h-dvh bg-[#050510] text-white flex flex-col items-center justify-center p-6 relative overflow-hidden selection:bg-red-500/30">
+    <div className="min-h-dvh bg-background text-white flex flex-col items-center justify-center p-6 relative overflow-hidden selection:bg-red-500/30">
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[80%] max-w-[600px] rounded-full bg-red-600/10 blur-[120px] pointer-events-none" />
 
