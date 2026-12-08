@@ -71,12 +71,16 @@ export default function AmbientBackground() {
   return (
     <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
       <div
-        className="absolute -top-40 left-[24%] w-[32rem] h-[32rem] md:w-[44rem] md:h-[44rem] rounded-full blur-[160px] opacity-[0.08] transition-all duration-1000"
-        style={{ backgroundColor: palette.primary }}
+        className="absolute -top-52 left-[14%] w-[42rem] h-[42rem] md:w-[58rem] md:h-[58rem] rounded-full opacity-[0.14] transition-opacity duration-700"
+        style={{
+          background: `radial-gradient(circle, ${palette.primary} 0%, transparent 68%)`,
+        }}
       />
       <div
-        className="absolute top-[18%] -right-12 w-[30rem] h-[30rem] md:w-[42rem] md:h-[42rem] rounded-full blur-[165px] opacity-[0.085] transition-all duration-1000"
-        style={{ backgroundColor: palette.secondary }}
+        className="absolute top-[10%] -right-28 w-[40rem] h-[40rem] md:w-[54rem] md:h-[54rem] rounded-full opacity-[0.13] transition-opacity duration-700"
+        style={{
+          background: `radial-gradient(circle, ${palette.secondary} 0%, transparent 68%)`,
+        }}
       />
     </div>
   );

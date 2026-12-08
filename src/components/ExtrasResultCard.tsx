@@ -64,6 +64,8 @@ export default function ExtrasResultCard() {
   const [isExporting, setIsExporting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const actionLockRef = useRef(false);
   const locale = useAppStore((s) => s.locale);
   const t = useT();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -237,7 +239,13 @@ export default function ExtrasResultCard() {
     return "#ef4444";
   };
 
-  const handleReset = () => { hapticLight(); resetWizard(); };
+  const handleReset = () => {
+    if (actionLockRef.current || isNavigating) return;
+    actionLockRef.current = true;
+    setIsNavigating(true);
+    hapticLight();
+    resetWizard();
+  };
 
   // Delulu score label
   const getDeluluLabel = (score: number) => {
@@ -299,6 +307,7 @@ export default function ExtrasResultCard() {
       <GlassButton
         variant="ghost"
         onClick={handleReset}
+        disabled={isNavigating}
         className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-medium"
       >
         <RotateCcw className="h-4 w-4" />
@@ -652,12 +661,16 @@ export default function ExtrasResultCard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
+              disabled={isNavigating}
               onClick={() => {
+                if (actionLockRef.current || isNavigating) return;
+                actionLockRef.current = true;
+                setIsNavigating(true);
                 hapticLight();
                 setAnalysisMode("solo");
                 resetWizard();
               }}
-              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-purple-400/35 transition-colors cursor-pointer"
+              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-purple-400/35 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center shrink-0 text-purple-300">
@@ -677,12 +690,16 @@ export default function ExtrasResultCard() {
 
             <button
               type="button"
+              disabled={isNavigating}
               onClick={() => {
+                if (actionLockRef.current || isNavigating) return;
+                actionLockRef.current = true;
+                setIsNavigating(true);
                 hapticLight();
                 setAnalysisMode("duo");
                 resetWizard();
               }}
-              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-pink-400/35 transition-colors cursor-pointer"
+              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-pink-400/35 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-pink-500/15 border border-pink-500/25 flex items-center justify-center shrink-0 text-pink-300">
@@ -703,12 +720,18 @@ export default function ExtrasResultCard() {
 
           <button
             type="button"
+            disabled={isNavigating}
+            onPointerEnter={() => { void import("@/components/ExtrasShowcaseModal"); }}
             onClick={() => {
+              if (actionLockRef.current || isNavigating) return;
+              actionLockRef.current = true;
+              setIsNavigating(true);
               hapticLight();
+              void import("@/components/ExtrasShowcaseModal");
               resetWizard();
               setExtrasShowcaseOpen(true);
             }}
-            className="glass-panel px-4 py-3 text-xs font-semibold text-white/65 hover:text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="glass-panel px-4 py-3 text-xs font-semibold text-white/65 hover:text-white flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
             <Radar className="w-3.5 h-3.5 text-amber-300" />
             <span>{locale === "tr" ? "Kriz Merkezindeki Diğer Araçlara Dön" : "Explore More Tools in Crisis Center"}</span>

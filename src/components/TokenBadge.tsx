@@ -53,12 +53,28 @@ export default function TokenBadge() {
   }, [tokenBalance]);
 
   const hasStreak = streakCount > 0;
+  const prewarmStreakModal = () => { void import("@/components/StreakInfoModal"); };
+  const prewarmTokenModal = () => { void import("@/components/TokenModal"); };
+
+  const handleOpenStreak = () => {
+    if (useStreakStore.getState().isStreakInfoModalOpen) return;
+    prewarmStreakModal();
+    openStreakInfoModal();
+  };
+
+  const handleOpenTokenStore = () => {
+    if (useAppStore.getState().isTokenModalOpen) return;
+    prewarmTokenModal();
+    openTokenModal("store");
+  };
 
   return (
     <div className="flex items-center gap-1 sm:gap-2 relative">
       {/* Streak Badge (Clickable to open info) */}
       <motion.button
-        onClick={() => openStreakInfoModal()}
+        onClick={handleOpenStreak}
+        onPointerEnter={prewarmStreakModal}
+        onTouchStart={prewarmStreakModal}
         className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full select-none cursor-pointer transition-all duration-300 shadow-sm border ${
           hasStreak 
           ? "bg-white/5 border-white/10 hover:bg-white/10 hover:border-red-500/30 hover:shadow-[0_0_15px_rgba(239,68,68,0.2)]" 
@@ -83,7 +99,9 @@ export default function TokenBadge() {
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.96 }}
         transition={{ type: "spring", stiffness: 400, damping: 25 }}
-        onClick={() => openTokenModal("store")}
+        onClick={handleOpenTokenStore}
+        onPointerEnter={prewarmTokenModal}
+        onTouchStart={prewarmTokenModal}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           {isVip ? (

@@ -30,6 +30,7 @@ export default function OnboardingScreen() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isAppleLoggingIn, setIsAppleLoggingIn] = useState(false);
   const [isGuestLoggingIn, setIsGuestLoggingIn] = useState(false);
+  const [isSwitchingLocale, setIsSwitchingLocale] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [hasPendingFeature, setHasPendingFeature] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -189,7 +190,7 @@ export default function OnboardingScreen() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: 0.22, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="w-full z-10 flex flex-1 flex-col lg:grid lg:grid-cols-12 lg:gap-8 xl:gap-12 items-center justify-center py-1 sm:py-2 lg:py-0 lg:px-6"
           >
             {/* Desktop Left Column — Editorial Hero & 3-Step Guide */}
@@ -273,7 +274,7 @@ export default function OnboardingScreen() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] font-bold tracking-widest text-white/40">{item.step}</span>
-                          <h3 className="text-sm font-bold text-white leading-snug">{item.title}</h3>
+                          <p className="text-sm font-bold text-white leading-snug">{item.title}</p>
                         </div>
                         <p className="text-xs text-white/60 leading-relaxed mt-0.5">{item.desc}</p>
                       </div>
@@ -381,7 +382,11 @@ export default function OnboardingScreen() {
                   {(["en", "tr"] as const).map((lang) => (
                     <button
                       key={lang}
+                      type="button"
+                      disabled={isSwitchingLocale}
                       onClick={() => {
+                        if (isSwitchingLocale || locale === lang) return;
+                        setIsSwitchingLocale(true);
                         hapticLight();
                         setLocale(lang);
                         if (typeof window !== "undefined") {
@@ -391,7 +396,7 @@ export default function OnboardingScreen() {
                           window.location.href = newPath;
                         }
                       }}
-                      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 cursor-pointer ${
+                      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-wait ${
                         locale === lang
                           ? "text-white"
                           : "text-white/55 hover:text-white/85"
@@ -468,7 +473,7 @@ export default function OnboardingScreen() {
                       <div className="hidden sm:block flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[10px] font-bold tracking-widest text-white/40">{item.step}</span>
-                          <h3 className="text-xs font-bold text-white leading-snug">{item.title}</h3>
+                          <p className="text-xs font-bold text-white leading-snug">{item.title}</p>
                         </div>
                         <p className="text-[11px] text-white/60 leading-relaxed mt-0.5">{item.desc}</p>
                       </div>
@@ -487,7 +492,7 @@ export default function OnboardingScreen() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.22 }}
             className="w-full max-w-sm md:max-w-md z-10"
           >
             <div className="rounded-3xl overflow-hidden relative glass-panel">
@@ -679,7 +684,7 @@ export default function OnboardingScreen() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.22 }}
             className="w-full max-w-sm md:max-w-md z-10"
           >
             <div className="rounded-3xl overflow-hidden relative glass-panel">

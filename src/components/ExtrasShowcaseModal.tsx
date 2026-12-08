@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   HeartCrack,
@@ -10,6 +11,7 @@ import {
   MessageSquareQuote,
   BatteryCharging,
   ScanSearch,
+  Loader2,
 } from "lucide-react";
 import { useAppStore, type ExtrasType } from "@/store/useAppStore";
 import { hapticMedium, hapticLight } from "@/lib/haptics";
@@ -23,6 +25,22 @@ export default function ExtrasShowcaseModal() {
   const setExtrasShowcaseOpen = useAppStore((s) => s.setExtrasShowcaseOpen);
   const setExtrasType = useAppStore((s) => s.setExtrasType);
   const setExtrasModalOpen = useAppStore((s) => s.setExtrasModalOpen);
+  const [selectingId, setSelectingId] = useState<ExtrasType | null>(null);
+  const selectingRef = useRef(false);
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      selectingRef.current = false;
+      setSelectingId(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+    };
+  }, []);
 
   const EXTRAS_CARDS: {
     id: ExtrasType;
@@ -111,15 +129,23 @@ export default function ExtrasShowcaseModal() {
   ];
 
   const handleSelect = (type: ExtrasType) => {
+    if (selectingRef.current) return;
+    selectingRef.current = true;
+    setSelectingId(type);
     hapticMedium();
+    void import("@/components/ExtrasModal");
     setExtrasShowcaseOpen(false);
     setExtrasType(type);
-    setTimeout(() => {
+    if (openTimerRef.current) clearTimeout(openTimerRef.current);
+    openTimerRef.current = setTimeout(() => {
       setExtrasModalOpen(true);
-    }, 200);
+      selectingRef.current = false;
+      setSelectingId(null);
+    }, 180);
   };
 
   const closeModal = () => {
+    if (selectingRef.current) return;
     hapticLight();
     setExtrasShowcaseOpen(false);
   };
@@ -141,6 +167,7 @@ export default function ExtrasShowcaseModal() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: "100%" }}
             transition={{ type: "spring", damping: 26, stiffness: 220 }}
+            onPointerEnter={() => { void import("@/components/ExtrasModal"); }}
             className="relative w-full max-w-[440px] sm:max-w-xl md:max-w-2xl max-h-[92dvh] overflow-y-auto surface-modal rounded-t-3xl sm:rounded-3xl pb-6"
           >
             {/* Header */}
@@ -171,12 +198,14 @@ export default function ExtrasShowcaseModal() {
                     <motion.button
                       key={card.id}
                       onClick={() => handleSelect(card.id)}
+                      onPointerEnter={() => { void import("@/components/ExtrasModal"); }}
+                      disabled={selectingId !== null}
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.06 + i * 0.05 }}
                       whileTap={{ scale: 0.97 }}
                       whileHover={{ scale: 1.015 }}
-                      className={`relative w-full flex items-center p-4 rounded-2xl border ${card.borderColor} bg-white/[0.03] backdrop-blur-xl cursor-pointer transition-all duration-300 hover:bg-white/[0.07] overflow-hidden text-left group h-full`}
+                      className={`relative w-full flex items-center p-4 rounded-2xl border ${card.borderColor} bg-white/[0.03] cursor-pointer transition-all duration-300 hover:bg-white/[0.07] overflow-hidden text-left group h-full disabled:opacity-65 disabled:cursor-not-allowed`}
                       style={{
                         boxShadow: `0 8px 28px ${card.glowColor}`,
                       }}
@@ -196,8 +225,12 @@ export default function ExtrasShowcaseModal() {
                         </p>
                       </div>
 
-                      <div className="relative flex shrink-0 items-center justify-center px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-white/95 border border-white/10">
-                        ✦ {card.cost}
+                      <div className="relative flex shrink-0 items-center justify-center px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-white/95 border border-white/10 min-w-[44px]">
+                        {selectingId === card.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-300" />
+                        ) : (
+                          <>✦ {card.cost}</>
+                        )}
                       </div>
                     </motion.button>
                   );

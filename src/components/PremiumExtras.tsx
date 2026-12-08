@@ -11,8 +11,14 @@ export default function PremiumExtras() {
   const t = useT();
 
   const handleClick = () => {
+    if (useAppStore.getState().isExtrasShowcaseOpen) return;
     hapticLight();
+    void import("@/components/ExtrasShowcaseModal");
     setExtrasShowcaseOpen(true);
+  };
+
+  const prewarmShowcase = () => {
+    void import("@/components/ExtrasShowcaseModal");
   };
 
   return (
@@ -24,9 +30,11 @@ export default function PremiumExtras() {
     >
       <motion.button
         onClick={handleClick}
+        onPointerEnter={prewarmShowcase}
+        onTouchStart={prewarmShowcase}
         whileTap={{ scale: 0.98 }}
         whileHover={{ scale: 1.01 }}
-        className="relative w-full flex items-center justify-between p-4 rounded-2xl border border-white/10 hover:border-fuchsia-500/35 bg-white/[0.03] backdrop-blur-xl cursor-pointer transition-all duration-300 hover:bg-white/[0.06] overflow-hidden group"
+        className="relative w-full flex items-center justify-between p-4 rounded-2xl border border-white/10 hover:border-fuchsia-500/35 bg-white/[0.03] cursor-pointer transition-all duration-300 hover:bg-white/[0.06] overflow-hidden group"
       >
         <div className="absolute inset-0 bg-gradient-to-r from-fuchsia-500/10 via-purple-500/5 to-transparent opacity-30 pointer-events-none group-hover:opacity-80 transition-opacity" />
 

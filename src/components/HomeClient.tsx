@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
 
@@ -13,33 +13,58 @@ import AmbientBackground from "@/components/AmbientBackground";
 import SplashScreen from "@/components/SplashScreen";
 import OnboardingBanner from "@/components/OnboardingBanner";
 
+// ─── Lazy Chunk Yükleme Kalkanları: Çift tıklamayı anında engeller ───
+function ModalLoadingShield() {
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="fixed inset-0 z-[95] bg-black/45 flex items-center justify-center cursor-wait select-none"
+      aria-busy="true"
+    >
+      <div className="px-4 py-3 rounded-2xl bg-[#121022]/95 border border-white/12 shadow-2xl flex items-center gap-2.5 text-white/85 text-xs font-semibold">
+        <span className="w-4 h-4 rounded-full border-2 border-purple-400/35 border-t-purple-300 animate-spin" />
+      </div>
+    </div>
+  );
+}
+
+function ScreenLoadingShield() {
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="fixed inset-0 z-[80] bg-[#06060e]/80 flex items-center justify-center cursor-wait select-none"
+      aria-busy="true"
+    >
+      <span className="w-6 h-6 rounded-full border-2 border-purple-400/30 border-t-purple-300 animate-spin" />
+    </div>
+  );
+}
+
 // ─── Lazy: Splash sırasında arka planda prefetch edilecekler ───
-const WizardFlow = dynamic(() => import("@/components/WizardFlow"), { ssr: false });
-const AnalyzingScreen = dynamic(() => import("@/components/AnalyzingScreen"), { ssr: false });
-const ResultCard = dynamic(() => import("@/components/ResultCard"), { ssr: false });
-const DuoResultCard = dynamic(() => import("@/components/DuoResultCard"), { ssr: false });
-const ExtrasResultCard = dynamic(() => import("@/components/ExtrasResultCard"), { ssr: false });
-const OnboardingScreen = dynamic(() => import("@/components/OnboardingScreen"), { ssr: false });
+const WizardFlow = dynamic(() => import("@/components/WizardFlow"), { ssr: false, loading: () => <ScreenLoadingShield /> });
+const AnalyzingScreen = dynamic(() => import("@/components/AnalyzingScreen"), { ssr: false, loading: () => <ScreenLoadingShield /> });
+const ResultCard = dynamic(() => import("@/components/ResultCard"), { ssr: false, loading: () => <ScreenLoadingShield /> });
+const DuoResultCard = dynamic(() => import("@/components/DuoResultCard"), { ssr: false, loading: () => <ScreenLoadingShield /> });
+const ExtrasResultCard = dynamic(() => import("@/components/ExtrasResultCard"), { ssr: false, loading: () => <ScreenLoadingShield /> });
+const OnboardingScreen = dynamic(() => import("@/components/OnboardingScreen"), { ssr: false, loading: () => <ScreenLoadingShield /> });
 const WelcomeTour = dynamic(() => import("@/components/WelcomeTour"), { ssr: false });
 
 // ─── Lazy: Modal bileşenler — sadece açıldıklarında yüklenecekler ───
-const TokenModal = dynamic(() => import("@/components/TokenModal"), { ssr: false });
-const ExtrasModal = dynamic(() => import("@/components/ExtrasModal"), { ssr: false });
-const ExtrasShowcaseModal = dynamic(() => import("@/components/ExtrasShowcaseModal"), { ssr: false });
-const StreakRecoveryModal = dynamic(() => import("@/components/StreakRecoveryModal"), { ssr: false });
-const StreakInfoModal = dynamic(() => import("@/components/StreakInfoModal"), { ssr: false });
+const TokenModal = dynamic(() => import("@/components/TokenModal"), { ssr: false, loading: () => <ModalLoadingShield /> });
+const ExtrasModal = dynamic(() => import("@/components/ExtrasModal"), { ssr: false, loading: () => <ModalLoadingShield /> });
+const ExtrasShowcaseModal = dynamic(() => import("@/components/ExtrasShowcaseModal"), { ssr: false, loading: () => <ModalLoadingShield /> });
+const StreakRecoveryModal = dynamic(() => import("@/components/StreakRecoveryModal"), { ssr: false, loading: () => <ModalLoadingShield /> });
+const StreakInfoModal = dynamic(() => import("@/components/StreakInfoModal"), { ssr: false, loading: () => <ModalLoadingShield /> });
 const NotificationPrompt = dynamic(() => import("@/components/NotificationPrompt"), { ssr: false });
 
-import { useAppStore } from "@/store/useAppStore";
+import { useAppStore, type ExtrasType } from "@/store/useAppStore";
 import { useStreakStore } from "@/store/useStreakStore";
 import { auth } from "@/lib/firebase";
 import { useT } from "@/hooks/useT";
 import {
   AUTH_INITIAL_TOKENS,
-  DUO_TOKEN_COST,
-  GUEST_INITIAL_TOKENS,
   REFERRAL_REWARD_TOKENS,
-  SOLO_TOKEN_COST,
+  GUEST_INITIAL_TOKENS,
   captureReferralFromUrl,
 } from "@/lib/economy";
 
@@ -96,7 +121,7 @@ function applyFeatureToStore(feature: string) {
       : feature;
 
   if (["toxic-ex", "situationship", "mood-reset", "delulu-check", "rizz-architect"].includes(normalizedFeature)) {
-    store.setExtrasType(normalizedFeature as any);
+    store.setExtrasType(normalizedFeature as ExtrasType);
     store.setExtrasModalOpen(true);
     store.setScreen("wizard");
   } else if (feature === "duo-compatibility") {
@@ -212,6 +237,46 @@ export default function HomeClient() {
   const extrasFormData = useAppStore((s) => s.extrasFormData);
   const setExtrasResult = useAppStore((s) => s.setExtrasResult);
   const setExtrasModalOpen = useAppStore((s) => s.setExtrasModalOpen);
+  const isExtrasModalOpen = useAppStore((s) => s.isExtrasModalOpen);
+  const isExtrasShowcaseOpen = useAppStore((s) => s.isExtrasShowcaseOpen);
+  const isStreakInfoModalOpen = useStreakStore((s) => s.isStreakInfoModalOpen);
+  const isRecoveryModalOpen = useStreakStore((s) => s.isRecoveryModalOpen);
+
+  // Lazy modallar ilk açılana kadar DOM'a & network'e yüklenmez; açıldığı anda ModalLoadingShield tıklamayı kilitler
+  const [mountedTokenModal, setMountedTokenModal] = useState(false);
+  const [mountedExtrasModal, setMountedExtrasModal] = useState(false);
+  const [mountedExtrasShowcase, setMountedExtrasShowcase] = useState(false);
+  const [mountedStreakRecovery, setMountedStreakRecovery] = useState(false);
+  const [mountedStreakInfo, setMountedStreakInfo] = useState(false);
+  const analysisInFlightRef = useRef(false);
+
+  useEffect(() => { if (isTokenModalOpen) setMountedTokenModal(true); }, [isTokenModalOpen]);
+  useEffect(() => { if (isExtrasModalOpen) setMountedExtrasModal(true); }, [isExtrasModalOpen]);
+  useEffect(() => { if (isExtrasShowcaseOpen) setMountedExtrasShowcase(true); }, [isExtrasShowcaseOpen]);
+  useEffect(() => { if (isRecoveryModalOpen) setMountedStreakRecovery(true); }, [isRecoveryModalOpen]);
+  useEffect(() => { if (isStreakInfoModalOpen) setMountedStreakInfo(true); }, [isStreakInfoModalOpen]);
+
+  // Wizard ekranı açıldığında sık kullanılan modalları tarayıcı boşta iken arka planda önceden indir
+  useEffect(() => {
+    if (screen !== "wizard") return;
+    const prefetchModals = () => {
+      void import("@/components/ExtrasShowcaseModal");
+      void import("@/components/ExtrasModal");
+      void import("@/components/TokenModal");
+      void import("@/components/StreakInfoModal");
+      void import("@/components/ExtrasResultCard");
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(prefetchModals, { timeout: 2000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = setTimeout(prefetchModals, 1200);
+    return () => clearTimeout(timer);
+  }, [screen]);
 
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const t = useT();
@@ -346,6 +411,8 @@ export default function HomeClient() {
     if (!extrasType || !extrasFormData) return;
 
     const runExtras = async () => {
+      if (analysisInFlightRef.current || useAppStore.getState().isAnalyzing) return;
+      analysisInFlightRef.current = true;
       setExtrasModalOpen(false);
       setScreen("analyzing");
       setIsAnalyzing(true);
@@ -371,11 +438,11 @@ export default function HomeClient() {
             const { db } = await import("@/lib/firebase");
             const snap = await getDoc(doc(db, "users", userId));
             if (snap.exists()) setTokenBalance(snap.data()?.token_balance ?? 0);
-          } catch (_) { /* silent */ }
+          } catch { /* silent */ }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("[Extras] Analysis failed:", err);
-        const msg = err?.message || "";
+        const msg = err instanceof Error ? err.message : "";
         if (msg.includes("402")) {
           setToast({ message: t.toastTokenInsufficient, type: "error" });
         } else {
@@ -383,6 +450,7 @@ export default function HomeClient() {
         }
         useAppStore.getState().resetWizard();
       } finally {
+        analysisInFlightRef.current = false;
         setIsAnalyzing(false);
       }
     };
@@ -392,11 +460,8 @@ export default function HomeClient() {
   }, [extrasAnalysisTrigger]);
 
   const handleWizardComplete = async () => {
-    // ===== DYNAMIC PRICING =====
-    const tokenCost = analysisMode === "duo" ? DUO_TOKEN_COST : SOLO_TOKEN_COST;
-    const vipExpiry = useAppStore.getState().vipExpiry;
-    const isVipActive = vipExpiry ? new Date(vipExpiry) > new Date() : false;
-
+    if (analysisInFlightRef.current || useAppStore.getState().isAnalyzing) return;
+    analysisInFlightRef.current = true;
     // ===== TOKEN GATE: Bakiye kontrolü =====
     // We no longer block the analysis here. If the user doesn't have enough tokens,
     // the backend will generate a censored (teaser) analysis.
@@ -458,10 +523,10 @@ export default function HomeClient() {
         setAuraResult(result);
         setScreen("result");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Analysis failed", err);
-      
-      const errMsg = err?.message || err?.toString() || "";
+
+      const errMsg = err instanceof Error ? err.message : String(err ?? "");
       if (errMsg.includes("503") || errMsg.includes("429") || errMsg.includes("high demand") || errMsg.includes("UNAVAILABLE")) {
         setToast({ message: t.toastServerBusy, type: "error" });
       } else {
@@ -472,6 +537,7 @@ export default function HomeClient() {
       useAppStore.getState().resetWizard();
       // Analiz başarısız olursa jeton düşMEZ — kullanıcı korunur
     } finally {
+      analysisInFlightRef.current = false;
       setIsAnalyzing(false);
     }
   };
@@ -517,18 +583,20 @@ export default function HomeClient() {
 
 
           {/* Token Gate Modal */}
-          <TokenModal
-            isOpen={isTokenModalOpen}
-            onClose={() => setTokenModalOpen(false)}
-          />
+          {mountedTokenModal && (
+            <TokenModal
+              isOpen={isTokenModalOpen}
+              onClose={() => setTokenModalOpen(false)}
+            />
+          )}
 
           {/* Extras Showcase Modal */}
-          <ExtrasShowcaseModal />
-          <StreakRecoveryModal />
-          <StreakInfoModal />
+          {mountedExtrasShowcase && <ExtrasShowcaseModal />}
+          {mountedStreakRecovery && <StreakRecoveryModal />}
+          {mountedStreakInfo && <StreakInfoModal />}
           
           {/* Toast Bildirimleri */}
-          <ExtrasModal />
+          {mountedExtrasModal && <ExtrasModal />}
 
           {/* Custom Toast */}
           <AnimatePresence>

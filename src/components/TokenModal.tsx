@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Tv, Loader2, Check, Sparkles, Zap, Crown, Gift, Flame, Coins } from "lucide-react";
 import { hapticLight, hapticMedium } from "@/lib/haptics";
 import { useAppStore } from "@/store/useAppStore";
-import { Purchases } from "@revenuecat/purchases-capacitor";
-import { AdMob } from "@capacitor-community/admob";
 import { auth } from "@/lib/firebase";
 import { useT } from "@/hooks/useT";
 import { getApiUrl } from "@/lib/api";
@@ -139,10 +137,12 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
   const [isNativePlatform, setIsNativePlatform] = useState(false);
   const [isNativeIOS, setIsNativeIOS] = useState(false);
   const [isLinking, setIsLinking] = useState(false);
+  const purchaseLockRef = useRef(false);
 
   useEffect(() => {
     if (isOpen) {
       setView(tokenModalInitialView);
+      purchaseLockRef.current = false;
     }
   }, [isOpen, tokenModalInitialView]);
 
@@ -213,6 +213,11 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
       if (!isNative) return; // Web'de boşuna initialize etme
 
       try {
+        const [{ AdMob }, { Purchases }] = await Promise.all([
+          import("@capacitor-community/admob"),
+          import("@revenuecat/purchases-capacitor"),
+        ]);
+
         // iOS'ta: App Tracking Transparency (ATT) izni iste.
         // Apple, AdMob kullanan uygulamalarda ATT pop-up'ının gösterilmesini zorunlu kılar.
         // Info.plist'te NSUserTrackingUsageDescription zaten mevcut.
@@ -264,7 +269,10 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
     if (!isNativePlatform) return;
 
     try {
-      const { Capacitor } = await import("@capacitor/core");
+      const [{ Capacitor }, { AdMob }] = await Promise.all([
+        import("@capacitor/core"),
+        import("@capacitor-community/admob"),
+      ]);
       const platform = Capacitor.getPlatform();
       const adUnitId =
         platform === "ios"
@@ -312,8 +320,8 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
         triggerToast(t.inviteCopiedToast);
         return;
       }
-    } catch (err: any) {
-      if (err?.name === "AbortError") return;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") return;
     }
 
     try {
@@ -350,7 +358,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
         }
         triggerToast(t.settingsLinkSwitchedNotice);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[TokenModal] Guest link failed:", err);
       triggerToast(t.onboardingGenericError);
     } finally {
@@ -359,6 +367,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
   };
 
   const handleRestorePurchases = async () => {
+    if (isRestoring) return;
     hapticLight();
 
     if (!isNativePlatform) {
@@ -368,6 +377,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
 
     setIsRestoring(true);
     try {
+      const { Purchases } = await import("@revenuecat/purchases-capacitor");
       const result = await Purchases.restorePurchases();
       const activeEntitlements = Object.keys(result.customerInfo.entitlements.active ?? {});
       if (activeEntitlements.length > 0) {
@@ -383,7 +393,13 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
     }
   };
 
-  const handlePurchase = async (pkg: any) => {
+  const handlePurchase = async (pkg: {
+    id: string;
+    tokens?: number;
+    rcPackage?: Parameters<typeof import("@revenuecat/purchases-capacitor").Purchases.purchasePackage>[0]["aPackage"];
+  }) => {
+    if (purchaseLockRef.current || view === "loading") return;
+    purchaseLockRef.current = true;
     hapticMedium();
     setPurchasedTokens(pkg.tokens || (isTr ? "Sınırsız VIP ✦" : "Unlimited VIP ✦"));
     setView("loading");
@@ -399,7 +415,8 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
 
       if (isNative && pkg.rcPackage) {
         // ─── Native: RevenueCat Flow ────────────────────────────────
-        await Purchases.purchasePackage(pkg.rcPackage);
+        const { Purchases } = await import("@revenuecat/purchases-capacitor");
+        await Purchases.purchasePackage({ aPackage: pkg.rcPackage });
 
         const idToken = await auth.currentUser?.getIdToken();
         if (userId && pkg.tokens) {
@@ -439,6 +456,7 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
         const idToken = await auth.currentUser?.getIdToken();
         if (!idToken) {
           triggerToast(t.toastSignIn);
+          purchaseLockRef.current = false;
           setView("store");
           return;
         }
@@ -460,17 +478,21 @@ export default function TokenModal({ isOpen, onClose }: TokenModalProps) {
           return;
         } else {
           triggerToast(data?.error || t.tokenModalCheckoutError);
+          purchaseLockRef.current = false;
           setView("store");
           return;
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[Purchase] Error:", err);
-      triggerToast(err?.message || t.tokenModalCheckoutError);
+      const errMsg = err instanceof Error ? err.message : "";
+      triggerToast(errMsg || t.tokenModalCheckoutError);
+      purchaseLockRef.current = false;
       setView("store");
       return;
     }
 
+    purchaseLockRef.current = false;
     setView("success");
 
     setTimeout(() => {

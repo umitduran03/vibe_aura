@@ -55,7 +55,7 @@ export default function ModeSelector() {
               <User className={`w-5 h-5 transition-colors ${mode === "solo" ? "text-accent" : "text-white/65"}`} />
             </div>
 
-            <div className="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-bold text-white/90 border border-white/10 backdrop-blur-md">
+            <div className="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-bold text-white/90 border border-white/10">
               ✦ {SOLO_TOKEN_COST}
             </div>
           </div>
@@ -94,7 +94,7 @@ export default function ModeSelector() {
               <Users className={`w-5 h-5 transition-colors ${mode === "duo" ? "text-pink-400" : "text-white/65"}`} />
             </div>
 
-            <div className="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-bold text-white/90 border border-white/10 backdrop-blur-md">
+            <div className="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-bold text-white/90 border border-white/10">
               ✦ {DUO_TOKEN_COST}
             </div>
           </div>

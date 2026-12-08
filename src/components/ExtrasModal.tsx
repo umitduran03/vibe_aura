@@ -1,8 +1,8 @@
 "use client";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Camera, Loader2, ImagePlus, Trash2, HeartCrack, Zap, BatteryCharging, Smartphone, MessageSquareQuote, ScanSearch } from "lucide-react";
-import { useAppStore, type ExtrasType } from "@/store/useAppStore";
+import { useAppStore, type ExtrasFormData, type ExtrasType } from "@/store/useAppStore";
 import { compressAndEncodeImage } from "@/lib/services";
 import { hapticLight, hapticMedium } from "@/lib/haptics";
 import { useT } from "@/hooks/useT";
@@ -88,14 +88,24 @@ export default function ExtrasModal() {
   const close = useAppStore((s) => s.setExtrasModalOpen);
   const balance = useAppStore((s) => s.tokenBalance);
   const vip = useAppStore((s) => s.vipExpiry);
+  const isAnalyzing = useAppStore((s) => s.isAnalyzing);
   const openTokenModal = useAppStore((s) => s.openTokenModal);
   const [form, setForm] = useState<Record<string,string>>({});
   const [photos, setPhotos] = useState<Record<string,string>>({});
   const [screenshots, setScreenshots] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string|null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const refs = useRef<Record<string, HTMLInputElement|null>>({});
   const screenshotRef = useRef<HTMLInputElement|null>(null);
   const prevExtrasTypeRef = useRef<ExtrasType | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (extrasType && extrasType !== prevExtrasTypeRef.current) {
@@ -104,6 +114,8 @@ export default function ExtrasModal() {
       setPhotos({});
       setScreenshots([]);
       setUploading(null);
+      submitLockRef.current = false;
+      setIsSubmitting(false);
     }
   }, [extrasType]);
 
@@ -153,11 +165,14 @@ export default function ExtrasModal() {
   const canAfford = isVip || balance >= cfg.cost;
 
   const submit = () => {
+    if (submitLockRef.current || isSubmitting || isAnalyzing || uploading !== null || !valid) return;
     hapticMedium();
     if (!canAfford) { openTokenModal("gate"); return; }
+    submitLockRef.current = true;
+    setIsSubmitting(true);
     const s = useAppStore.getState();
     // Merge form, photos, and screenshots into formData
-    const formData: Record<string, any> = { ...form, ...photos };
+    const formData: ExtrasFormData = { ...form, ...photos };
     if ((isDeluluCheck || isRizzArchitect) && screenshots.length > 0) {
       formData.screenshots = screenshots;
     }
@@ -209,7 +224,7 @@ export default function ExtrasModal() {
               </button>
             </div>
             <div className="px-5 py-4 pb-8 overflow-y-auto max-h-[65dvh] space-y-4">
-              {fields.map((f, fieldIndex) => (
+              {fields.map((f) => (
                 <div key={f.key}>
                   {/* OR Separator for delulu-check between screenshots and chat text */}
                   {isDeluluCheck && f.key === "chatText" && (
@@ -294,9 +309,10 @@ export default function ExtrasModal() {
                   </div>}
                 </div>
               ))}
-              <motion.button onClick={submit} disabled={!valid} whileTap={{scale:0.97}}
+              <motion.button onClick={submit} disabled={!valid || isSubmitting || isAnalyzing || uploading !== null} whileTap={{scale:0.97}}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-[14px] font-bold text-white cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed border border-white/10"
                 style={{background:valid?`linear-gradient(135deg,${cfg.color},${cfg.color}99)`:"rgba(255,255,255,0.05)",boxShadow:valid?`0 0 30px ${cfg.color}30`:"none"}}>
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {!canAfford?t.extrasModalGetTokens:t.extrasModalLetsGo} <span className="text-[12px] opacity-70 ml-1">✦ {cfg.cost}</span>
               </motion.button>
             </div>

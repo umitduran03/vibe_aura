@@ -37,6 +37,8 @@ export default function DuoResultCard() {
   const locale = useAppStore((s) => s.locale);
   const [isExporting, setIsExporting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const actionLockRef = useRef(false);
   const t = useT();
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -176,14 +178,20 @@ export default function DuoResultCard() {
   const z2Name = locale === "tr" ? (z2.nameTr || z2.name) : z2.name;
 
   const handleReset = () => {
+    if (actionLockRef.current || isNavigating) return;
+    actionLockRef.current = true;
+    setIsNavigating(true);
     hapticLight();
     tryAgain();
   };
 
   const handleUnlockClick = () => {
+    if (actionLockRef.current || isNavigating) return;
     hapticMedium();
     const isVip = vipExpiry ? new Date(vipExpiry) > new Date() : false;
     if (isVip || tokenBalance >= DUO_TOKEN_COST) {
+      actionLockRef.current = true;
+      setIsNavigating(true);
       if (person1.zodiac && person2.zodiac) {
         triggerUnlockAnalysis();
       } else {
@@ -191,6 +199,7 @@ export default function DuoResultCard() {
       }
       return;
     }
+    void import("@/components/TokenModal");
     openTokenModal("gate");
   };
 
@@ -245,9 +254,10 @@ export default function DuoResultCard() {
       {duoResult.isUnlocked === false && (
         <m.button
           onClick={handleUnlockClick}
+          disabled={isNavigating}
           whileTap={{ scale: 0.98 }}
           whileHover={{ y: -2 }}
-          className="group relative w-full flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 cursor-pointer transition-all duration-300 overflow-hidden bg-white/[0.06] hover:bg-white/[0.1] border border-white/15"
+          className="group relative w-full flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 cursor-pointer transition-all duration-300 overflow-hidden bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 disabled:opacity-60 disabled:cursor-wait"
         >
           <Lock className="relative h-4 w-4 text-purple-300" strokeWidth={2} />
           <span className="relative text-[13px] font-semibold tracking-[0.12em] text-white uppercase">
@@ -290,11 +300,15 @@ export default function DuoResultCard() {
       {duoResult.isUnlocked !== false && (
         <m.button
           onClick={() => {
+            if (actionLockRef.current || isNavigating) return;
+            actionLockRef.current = true;
+            setIsNavigating(true);
             hapticLight();
             newAnalysis();
           }}
+          disabled={isNavigating}
           whileTap={{ scale: 0.97 }}
-          className="w-full flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold cursor-pointer transition-all duration-200 bg-white/[0.05] hover:bg-white/[0.09] border border-white/12 text-white/85"
+          className="w-full flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold cursor-pointer transition-all duration-200 bg-white/[0.05] hover:bg-white/[0.09] border border-white/12 text-white/85 disabled:opacity-60 disabled:cursor-wait"
         >
           <Trophy className="h-4 w-4 text-amber-300" />
           <span>{stripEmoji(t.resultChallengeDuoBtn)}</span>
@@ -304,6 +318,7 @@ export default function DuoResultCard() {
       <GlassButton
         variant="ghost"
         onClick={handleReset}
+        disabled={isNavigating}
         className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-medium"
       >
         <RotateCcw className="h-4 w-4" />
@@ -649,12 +664,16 @@ export default function DuoResultCard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
+              disabled={isNavigating}
               onClick={() => {
+                if (actionLockRef.current || isNavigating) return;
+                actionLockRef.current = true;
+                setIsNavigating(true);
                 hapticLight();
                 setAnalysisMode("solo");
                 resetWizard();
               }}
-              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-purple-400/35 transition-colors cursor-pointer"
+              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-purple-400/35 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center shrink-0 text-purple-300">
@@ -674,12 +693,18 @@ export default function DuoResultCard() {
 
             <button
               type="button"
+              disabled={isNavigating}
+              onPointerEnter={() => { void import("@/components/ExtrasShowcaseModal"); }}
               onClick={() => {
+                if (actionLockRef.current || isNavigating) return;
+                actionLockRef.current = true;
+                setIsNavigating(true);
                 hapticLight();
+                void import("@/components/ExtrasShowcaseModal");
                 resetWizard();
                 setExtrasShowcaseOpen(true);
               }}
-              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-amber-400/35 transition-colors cursor-pointer"
+              className="group glass-panel p-4 text-left flex items-center justify-between gap-3 hover:border-amber-400/35 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0 text-amber-300">

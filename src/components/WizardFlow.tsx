@@ -44,13 +44,30 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
   const setWizardStep = useAppStore((s) => s.setWizardStep);
   const updateUserData = useAppStore((s) => s.updateUserData);
   const locale = useAppStore((s) => s.locale);
+  const isAnalyzing = useAppStore((s) => s.isAnalyzing);
   const wt = WIZARD_STRINGS[locale];
   const stepContentRef = useRef<HTMLDivElement>(null);
+  const actionLockRef = useRef(false);
+  const stepLockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const historyLockRef = useRef(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     stepContentRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    actionLockRef.current = false;
   }, [step, analysisMode]);
+
+  useEffect(() => {
+    if (!isAnalyzing) {
+      actionLockRef.current = false;
+    }
+  }, [isAnalyzing]);
+
+  useEffect(() => {
+    return () => {
+      if (stepLockTimerRef.current) clearTimeout(stepLockTimerRef.current);
+    };
+  }, []);
 
   const isDuo = analysisMode === "duo";
   const totalSteps = isDuo ? DUO_TOTAL_STEPS : TOTAL_STEPS;
@@ -93,28 +110,49 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
 
   const [isPending, startTransition] = useTransition();
 
+  const lockStepBriefly = () => {
+    actionLockRef.current = true;
+    if (stepLockTimerRef.current) clearTimeout(stepLockTimerRef.current);
+    stepLockTimerRef.current = setTimeout(() => {
+      actionLockRef.current = false;
+    }, 350);
+  };
+
   const goNext = () => {
+    if (actionLockRef.current || isPending || isAnalyzing) return;
     hapticLight();
     if (step < totalSteps - 1) {
+      lockStepBriefly();
       startTransition(() => {
         setWizardStep(step + 1, 1);
       });
     } else {
+      actionLockRef.current = true;
       hapticMedium();
       onComplete();
     }
   };
 
   const goBack = () => {
+    if (actionLockRef.current || isPending || isAnalyzing) return;
     hapticLight();
     if (step > 0) {
+      lockStepBriefly();
       startTransition(() => {
         setWizardStep(step - 1, -1);
       });
     }
   };
 
+  const handleSkip = () => {
+    if (actionLockRef.current || isPending || isAnalyzing) return;
+    actionLockRef.current = true;
+    hapticLight();
+    onComplete();
+  };
+
   const isLastStep = step === totalSteps - 1;
+  const isBusy = isPending || isAnalyzing;
   const showSkipBtn =
     (!isDuo && step === 2) ||
     (isDuo &&
@@ -125,11 +163,11 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
   const renderPrimaryCta = () => (
     <GlassButton
       onClick={goNext}
-      disabled={isPending || !canProceed()}
+      disabled={isBusy || !canProceed()}
       variant="primary"
       className="w-full flex items-center justify-center gap-2"
     >
-      {isPending && !isLastStep ? (
+      {isAnalyzing || (isPending && !isLastStep) ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" />
           {wt.loading}
@@ -158,11 +196,10 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
   const renderSkipButton = () =>
     showSkipBtn ? (
       <m.button
-        onClick={() => {
-          hapticLight();
-          onComplete();
-        }}
-        className="mt-2 w-full text-center text-sm text-white/55 hover:text-white/85 transition-colors cursor-pointer"
+        type="button"
+        onClick={handleSkip}
+        disabled={isBusy}
+        className="mt-2 w-full text-center text-sm text-white/55 hover:text-white/85 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3 }}
@@ -228,7 +265,8 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
               <button
                 type="button"
                 onClick={goBack}
-                className="mt-3 w-full text-center text-sm text-white/60 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1"
+                disabled={isBusy}
+                className="mt-3 w-full text-center text-sm text-white/60 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {wt.back}
@@ -248,7 +286,8 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
               <button
                 type="button"
                 onClick={goBack}
-                className="mt-3 w-full text-center text-sm text-white/60 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1"
+                disabled={isBusy}
+                className="mt-3 w-full text-center text-sm text-white/60 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {wt.back}
@@ -268,7 +307,7 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.22 }}
     >
       {/* Header */}
       <div className="flex-shrink-0 px-4 md:px-6 pt-4 pb-2">
@@ -289,7 +328,18 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
           {/* Right: Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <TokenBadge />
-            <Link href={`/${locale}/history`} prefetch={false} onClick={() => hapticLight()}>
+            <Link
+              href={`/${locale}/history`}
+              prefetch={false}
+              onClick={(e) => {
+                if (historyLockRef.current) {
+                  e.preventDefault();
+                  return;
+                }
+                historyLockRef.current = true;
+                hapticLight();
+              }}
+            >
               <m.div
                 className="flex items-center justify-center p-1.5 sm:p-2 rounded-full bg-white/5 border border-white/10 text-white/65 hover:text-foreground hover:bg-white/10 transition-colors"
                 whileTap={{ scale: 0.9 }}
@@ -309,7 +359,12 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
       </div>
 
       {/* Step Content */}
-      <div ref={stepContentRef} className="flex-1 px-4 sm:px-6 overflow-y-auto overflow-x-hidden relative">
+      <div
+        ref={stepContentRef}
+        className={`flex-1 px-4 sm:px-6 overflow-y-auto overflow-x-hidden relative ${
+          isAnalyzing ? "pointer-events-none select-none" : ""
+        }`}
+      >
         <AnimatePresence
           mode="wait"
           custom={direction}
@@ -343,8 +398,10 @@ export default function WizardFlow({ onComplete }: WizardFlowProps) {
         <AnimatePresence>
           {step > 0 && (
             <m.button
+              type="button"
               onClick={goBack}
-              className="mt-3 w-full text-center text-sm text-white/60 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1"
+              disabled={isBusy}
+              className="mt-3 w-full text-center text-sm text-white/60 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
